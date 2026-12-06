@@ -39,6 +39,9 @@ int main() {
             current_scene = next_scene;
             game::enter(current_scene);
         }
+
+        // Redraw the screen.
+        hw::display::redraw();
     }
 
     return 0;

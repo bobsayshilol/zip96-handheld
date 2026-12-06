@@ -52,7 +52,6 @@ void do_tick(hw::input::Mask buttons) {
         pos.y = rand() % hw::display::HEIGHT;
         hw::display::set_pixel(pos, rgb);
     }
-    hw::display::redraw();
 
     // Log current state.
     printf("Buttons:");

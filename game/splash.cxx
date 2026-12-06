@@ -80,7 +80,6 @@ void tick_out() {
         // Done if all are 0.
         done &= col.r == 0 && col.g == 0 && col.b == 0;
     }
-    hw::display::redraw();
 
     if (done) {
         s_fade = Fade::Done;

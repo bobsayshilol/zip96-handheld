@@ -1,4 +1,4 @@
-#include "game.h"
+#include "menu.h"
 
 #include "hw/board.h"
 #include "hw/input.h"
@@ -11,7 +11,7 @@
 #include <hardware/adc.h>
 #include <pico/stdio.h>
 
-namespace game {
+namespace game::menu {
 
 namespace {
 
@@ -73,11 +73,17 @@ void do_tick(hw::input::Mask buttons) {
 
 } // namespace
 
-void init() {
+void enter() {
     init_temperature();
+
+    hw::display::clear(hw::display::colours::Black);
 }
 
-void update(uint32_t dt) {
+void leave() {
+    // TODO: deinit ADC
+}
+
+Scene update(uint32_t dt) {
     // Read buttons.
     auto const buttons = hw::input::read_all();
 
@@ -119,7 +125,9 @@ void update(uint32_t dt) {
         const uint32_t tmax = 500'000;
         timer += tmin + rand() % (tmax - tmin);
     }
+
+    return Scene::Menu;
 }
 
-} // namespace game
+} // namespace game::menu
 

@@ -1,7 +1,9 @@
 # Make the game
 add_executable(game
-    game.cxx
     main.cxx
+    menu.cxx
+    scenes.cxx
+    splash.cxx
 )
 
 target_link_libraries(game

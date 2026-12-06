@@ -4,7 +4,7 @@
 #include "hw/sound.h"
 #include "hw/vibrate.h"
 
-#include "game.h"
+#include "scenes.h"
 
 #include <pico/time.h>
 
@@ -14,7 +14,9 @@ int main() {
     hw::input::init();
     hw::sound::init();
     hw::vibrate::init();
-    game::init();
+
+    auto current_scene = game::Scene::Splash;
+    game::enter(current_scene);
 
     uint32_t last = time_us_32();
     while (true) {
@@ -31,7 +33,12 @@ int main() {
         hw::vibrate::update();
 
         // Do logic.
-        game::update(dt);
+        const auto next_scene = game::update(current_scene, dt);
+        if (next_scene != current_scene) {
+            game::leave(current_scene);
+            current_scene = next_scene;
+            game::enter(current_scene);
+        }
     }
 
     return 0;

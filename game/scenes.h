@@ -4,13 +4,27 @@
 
 namespace game {
 
+// All the available scenes.
+// X(enum, namespace)
+#define FOR_ALL_SCENES(x) \
+    x(Menu, menu) \
+    x(Splash, splash) \
+    // line intentionally blank
+
+// Enum for each scene.
 enum class Scene : uint8_t {
-    Splash,
-    Menu,
+#define X(e, n) e,
+FOR_ALL_SCENES(X)
+#undef X
 };
 
 void enter(Scene scene);
 Scene update(Scene scene, uint32_t dt);
 void leave(Scene scene);
+
+// Define entry points.
+#define X(e, n) namespace n { void enter(); Scene update(uint32_t dt); void leave(); }
+FOR_ALL_SCENES(X)
+#undef X
 
 } // namespace game

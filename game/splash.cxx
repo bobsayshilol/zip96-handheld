@@ -1,4 +1,4 @@
-#include "splash.h"
+#include "scenes.h"
 
 #include "hw/board.h"
 #include "hw/display.h"

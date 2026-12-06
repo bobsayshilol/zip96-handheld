@@ -1,4 +1,4 @@
-#include "menu.h"
+#include "scenes.h"
 
 #include "hw/board.h"
 #include "hw/input.h"

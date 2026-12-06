@@ -37,11 +37,12 @@ add_executable(game
     board.cxx
     display.cxx
     input.cxx
+    main.cxx
     sound.cxx
     vibrate.cxx
 
     # Game bit
-    main.cxx
+    game.cxx
 )
 
 # Generate the PIO program

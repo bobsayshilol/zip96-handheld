@@ -40,9 +40,7 @@ void init() {
     );
 
     // Clear it out.
-    for (uint32_t & val : s_display) {
-        val = 0;
-    }
+    clear(Colour{0, 0, 0});
 }
 
 void update() {
@@ -53,25 +51,34 @@ void set_pixel(Coord pos, Colour col) {
     hard_assert(pos.x < WIDTH);
     hard_assert(pos.y < HEIGHT);
 
-    // Reduce max brightness because it's very bright.
-    col.r /= 4;
-    col.g /= 4;
-    col.b /= 4;
-
-    // Encode the RGB value as the LED strip expects to see it.
-    const uint32_t grb = (uint32_t(col.g) << 24) | (uint32_t(col.r) << 16) | (uint32_t(col.b) << 8);
-
     // (0,0) is bottom left.
     const uint8_t idx = (HEIGHT - 1 - pos.y) * WIDTH + pos.x;
-    s_display[idx] = grb;
+    s_display[idx] = col.encode();
 }
 
-void submit() {
+void clear(Colour col) {
+    const uint32_t c = col.encode();
+    for (uint32_t & val : s_display) {
+        val = c;
+    }
+}
+
+void redraw() {
     const auto config = s_config;
     for (uint32_t val : s_display) {
         // Submit this encoded value to the PIO program, which will bitbash it to the LED strip.
         pio_sm_put_blocking(config.pio, config.sm, val);
     }
+}
+
+std::span<uint32_t, WIDTH> line_data(uint8_t y) {
+    hard_assert(y < HEIGHT);
+    uint32_t * start = s_display + (HEIGHT - 1 - y) * WIDTH;
+    return std::span<uint32_t, WIDTH>{start, WIDTH};
+}
+
+std::span<uint32_t, WIDTH * HEIGHT> raw_data() {
+    return s_display;
 }
 
 } // namespace hw::display

@@ -17,7 +17,7 @@ void update();
 
 void run(Strength strength);
 void run_for(Strength strength, uint32_t ms);
-inline void stop() { run(Strength{0}); }
+inline void stop() { run(Strength::Off); }
 
 } // namespace hw::vibrate
 

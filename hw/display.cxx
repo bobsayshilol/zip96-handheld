@@ -1,6 +1,9 @@
 #include "hw/display.h"
 #include "ws2812.pio.h"
 
+#include <hardware/timer.h>
+#include <algorithm>
+
 namespace hw::display {
 
 namespace {
@@ -20,8 +23,22 @@ static_assert(WIDTH * HEIGHT == 96);
 uint32_t s_display[WIDTH * HEIGHT];
 
 // If we redraw too often then the LEDs aren't on for long enough.
-// TODO: need a timeout since last draw too
+uint32_t s_redraw_timeout;
 bool s_dirty;
+
+void redraw_if_necessary() {
+    if (!s_dirty || s_redraw_timeout > 0) return;
+    s_dirty = false;
+
+    const auto config = s_config;
+    for (uint32_t val : s_display) {
+        // Submit this encoded value to the PIO program, which will bitbash it to the LED strip.
+        pio_sm_put_blocking(config.pio, config.sm, val);
+    }
+
+    // RES is 50us, redraw takes <200us, but LED stabilisation seems to take a lot longer.
+    s_redraw_timeout = 5'000;
+}
 
 } // namespace
 
@@ -45,10 +62,16 @@ void init() {
 
     // Clear it out.
     clear(Colour{0, 0, 0});
+
+    // Force a redraw.
+    s_redraw_timeout = 0;
+    redraw_if_necessary();
 }
 
-void update() {
-    // noop
+void update(uint32_t dt) {
+    const uint32_t tick = std::min(dt, s_redraw_timeout);
+    s_redraw_timeout -= tick;
+    redraw_if_necessary();
 }
 
 void set_pixel(Coord pos, Colour col) {
@@ -69,17 +92,6 @@ void clear(Colour col) {
     }
 
     s_dirty = true;
-}
-
-void redraw() {
-    if (!s_dirty) return;
-    s_dirty = false;
-
-    const auto config = s_config;
-    for (uint32_t val : s_display) {
-        // Submit this encoded value to the PIO program, which will bitbash it to the LED strip.
-        pio_sm_put_blocking(config.pio, config.sm, val);
-    }
 }
 
 std::span<uint32_t, WIDTH> line_data(uint8_t y) {

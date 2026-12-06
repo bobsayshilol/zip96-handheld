@@ -100,6 +100,8 @@ void enter() {
     s_motor_speed = motor_off;
     s_tone_note = hw::sound::Note::A4;
     s_tone_on = false;
+
+    redraw();
 }
 
 void leave() {

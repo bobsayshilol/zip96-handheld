@@ -30,7 +30,6 @@ void tick_in() {
     col.g = (HEIGHT - 1 - s_pos_y) * 255 / HEIGHT;
     col.b = (s_pos_x + s_pos_y) * 255 / (WIDTH + HEIGHT);
     set_pixel({s_pos_x, s_pos_y}, col);
-    redraw();
 
     // Store that we've drawn this position.
     s_hit.set(idx());

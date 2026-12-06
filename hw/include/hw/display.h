@@ -42,11 +42,10 @@ constexpr Colour Blue{0, 0, 255};
 } // namespace colours
 
 void init();
-void update();
+void update(uint32_t dt);
 
 void set_pixel(Coord pos, Colour col);
 void clear(Colour col);
-void redraw();
 
 std::span<uint32_t, WIDTH> line_data(uint8_t y);
 std::span<uint32_t, WIDTH * HEIGHT> raw_data(); // Note: y is flipped.

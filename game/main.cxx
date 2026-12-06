@@ -27,7 +27,7 @@ int main() {
 
         // Do updates.
         hw::board::update();
-        hw::display::update();
+        hw::display::update(dt);
         hw::input::update();
         hw::sound::update();
         hw::vibrate::update();
@@ -39,9 +39,6 @@ int main() {
             current_scene = next_scene;
             game::enter(current_scene);
         }
-
-        // Redraw the screen.
-        hw::display::redraw();
     }
 
     return 0;

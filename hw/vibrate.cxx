@@ -35,7 +35,7 @@ void update() {
 void run(Strength strength) {
 #if ENABLE_MOTOR
     // Fixed wrap, so change the duty cycle to control strength.
-    const uint16_t wrap = (sound::detail::g_current_wrap * static_cast<uint32_t>(strength)) >> (8 + 1);
+    const uint16_t wrap = (sound::detail::g_current_wrap * static_cast<uint32_t>(strength)) >> 8;
     pwm_set_chan_level(motor_slice, motor_channel, wrap);
 
     // Save value so we can adjust to slice changes.

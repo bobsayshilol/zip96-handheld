@@ -1,9 +1,10 @@
-#include "board.h"
+#include "hw/board.h"
+#include "hw/input.h"
+#include "hw/display.h"
+#include "hw/sound.h"
+#include "hw/vibrate.h"
+
 #include "game.h"
-#include "input.h"
-#include "display.h"
-#include "sound.h"
-#include "vibrate.h"
 
 #include <pico/time.h>
 

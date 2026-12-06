@@ -1,4 +1,4 @@
-#include "display.h"
+#include "hw/display.h"
 #include "ws2812.pio.h"
 
 namespace hw::display {

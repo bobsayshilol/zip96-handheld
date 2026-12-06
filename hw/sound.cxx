@@ -1,5 +1,5 @@
-#include "sound.h"
-#include "vibrate.h"
+#include "hw/sound.h"
+#include "hw/vibrate.h"
 #include <hardware/gpio.h>
 #include <hardware/pwm.h>
 

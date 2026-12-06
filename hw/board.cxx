@@ -1,4 +1,4 @@
-#include "board.h"
+#include "hw/board.h"
 
 #include <hardware/adc.h>
 #include <hardware/watchdog.h>

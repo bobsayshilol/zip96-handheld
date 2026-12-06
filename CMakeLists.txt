@@ -32,42 +32,5 @@ add_compile_options(
     -g
 )
 
-add_executable(game
-    # TODO: separate lib
-    board.cxx
-    display.cxx
-    input.cxx
-    main.cxx
-    sound.cxx
-    vibrate.cxx
-
-    # Game bit
-    game.cxx
-)
-
-# Generate the PIO program
-pico_generate_pio_header(
-    game
-    ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio
-    OUTPUT_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated
-)
-
-# Pull in our pico_stdlib which aggregates commonly used features
-target_link_libraries(game
-    hardware_adc
-    hardware_pio
-    hardware_pwm
-    hardware_watchdog
-    pico_stdlib
-)
-if (PICO_CYW43_SUPPORTED)
-    target_link_libraries(game pico_cyw43_arch_none)
-endif()
-
-# enable usb output, disable uart output
-pico_enable_stdio_usb(game 1)
-pico_enable_stdio_uart(game 0)
-
-# create map/bin/hex/uf2 file etc.
-pico_add_extra_outputs(game)
-
+add_subdirectory(hw)
+add_subdirectory(game)

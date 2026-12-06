@@ -25,5 +25,9 @@ void update();
 void play(Note note);
 void stop();
 
+namespace detail {
+extern uint16_t g_current_wrap;
+} // namespace detail
+
 } // namespace hw::sound
 

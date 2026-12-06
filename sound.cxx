@@ -1,4 +1,5 @@
 #include "sound.h"
+#include "vibrate.h"
 #include <hardware/gpio.h>
 #include <hardware/pwm.h>
 
@@ -25,9 +26,11 @@ const int speaker_channel = pwm_gpio_to_channel(SPEAKER_PIN);
 void init() {
     // Setup pin.
     gpio_set_function(SPEAKER_PIN, GPIO_FUNC_PWM);
-    pwm_set_clkdiv_int_frac4(speaker_slice, CLOCK_DIV, 0);
 
-    // Note: slice is shared with sound so can't disable it.
+    // Note: slice is shared with vibrate.
+    pwm_set_clkdiv_int_frac4(speaker_slice, CLOCK_DIV, 0);
+    pwm_set_wrap(speaker_slice, 512);
+    detail::g_current_wrap = 512;
     pwm_set_enabled(speaker_slice, true);
 
     // Start off silent.
@@ -47,11 +50,19 @@ void play(Note note) {
     // Square wave at frequency.
     pwm_set_wrap(speaker_slice, wrap);
     pwm_set_chan_level(speaker_slice, speaker_channel, wrap / 2);
+
+    // Update vibrate.
+    detail::g_current_wrap = wrap;
+    vibrate::detail::wrap_changed();
 }
 
 void stop() {
     pwm_set_chan_level(speaker_slice, speaker_channel, 0);
 }
+
+namespace detail {
+uint16_t g_current_wrap;
+} // namespace detail
 
 } // namespace hw::sound
 

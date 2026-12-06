@@ -1,0 +1,28 @@
+{
+  "version": 4,
+  "configurePresets": [
+    {
+      "name": "pico-stuff",
+      "hidden": true,
+      "cacheVariables": {
+        "PICO_SDK_PATH": "${sourceParentDir}/sdk",
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "pico2w",
+      "hidden": true,
+      "cacheVariables": {
+        "PICO_BOARD": "pico2_w"
+      }
+    },
+    {
+      "name": "zip96",
+      "inherits": ["pico-stuff"]
+    },
+    {
+      "name": "zip96_2",
+      "inherits": ["pico-stuff", "pico2w"]
+    }
+  ]
+}

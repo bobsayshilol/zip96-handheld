@@ -33,6 +33,14 @@ add_compile_options(
 )
 
 add_executable(game
+    # TODO: separate lib
+    board.cxx
+    display.cxx
+    input.cxx
+    sound.cxx
+    vibrate.cxx
+
+    # Game bit
     main.cxx
 )
 

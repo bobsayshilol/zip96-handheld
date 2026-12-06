@@ -75,18 +75,22 @@ void redraw() {
     // Show the motor strength.
     {
         const uint8_t width = hw::display::WIDTH - 2 * spacing;
-        const uint8_t width_on = std::max(width * s_motor_speed / motor_max, 1);
+        const uint8_t width_on = width * s_motor_speed / motor_max;
         auto line = hw::display::line_data(motor_line);
         auto on_end = std::fill_n(line.begin() + spacing, width_on, hw::display::colours::Red.encode());
         std::fill_n(on_end, width - width_on, hw::display::colours::White.encode());
+
+        if (s_selected == Selected::Motor) line[0] = hw::display::colours::Blue.encode();
     }
 
-    // Show the tune.
+    // Show the tone.
     {
         const uint8_t width = hw::display::WIDTH - 2 * spacing;
         auto line = hw::display::line_data(tone_line);
         std::fill_n(line.begin() + spacing, width, hw::display::colours::White.encode());
         //line[] = hw::display::colours::Green;
+
+        if (s_selected == Selected::Tone) line[0] = hw::display::colours::Blue.encode();
     }
 }
 
@@ -117,18 +121,21 @@ Scene update(uint32_t dt) {
         return Scene::Menu;
     }
 
+    bool changed = false;
+
     // Switch UI.
     if (is_down<hw::input::Up>(buttons)) {
         s_selected = Selected::Motor;
+        changed = true;
     } else if (is_down<hw::input::Down>(buttons)) {
         s_selected = Selected::Tone;
+        changed = true;
     }
 
     // Adjust it.
-    bool changed = false;
     switch (s_selected) {
-        case Selected::Motor: changed = adjust_motor(buttons, dt); break;
-        case Selected::Tone: changed = adjust_tone(buttons, dt); break;
+        case Selected::Motor: changed |= adjust_motor(buttons, dt); break;
+        case Selected::Tone: changed |= adjust_tone(buttons, dt); break;
     }
 
     if (changed) {

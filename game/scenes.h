@@ -9,6 +9,8 @@ namespace game {
 #define FOR_ALL_SCENES(x) \
     x(Menu, menu) \
     x(Splash, splash) \
+    x(TestMotor, test_motor) \
+    x(TestTemp, test_temp) \
     // line intentionally blank
 
 // Enum for each scene.

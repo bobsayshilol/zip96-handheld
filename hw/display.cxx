@@ -19,6 +19,10 @@ struct PIOConfig {
 static_assert(WIDTH * HEIGHT == 96);
 uint32_t s_display[WIDTH * HEIGHT];
 
+// If we redraw too often then the LEDs aren't on for long enough.
+// TODO: need a timeout since last draw too
+bool s_dirty;
+
 } // namespace
 
 void init() {
@@ -54,6 +58,8 @@ void set_pixel(Coord pos, Colour col) {
     // (0,0) is bottom left.
     const uint8_t idx = (HEIGHT - 1 - pos.y) * WIDTH + pos.x;
     s_display[idx] = col.encode();
+
+    s_dirty = true;
 }
 
 void clear(Colour col) {
@@ -61,9 +67,14 @@ void clear(Colour col) {
     for (uint32_t & val : s_display) {
         val = c;
     }
+
+    s_dirty = true;
 }
 
 void redraw() {
+    if (!s_dirty) return;
+    s_dirty = false;
+
     const auto config = s_config;
     for (uint32_t val : s_display) {
         // Submit this encoded value to the PIO program, which will bitbash it to the LED strip.
@@ -73,11 +84,13 @@ void redraw() {
 
 std::span<uint32_t, WIDTH> line_data(uint8_t y) {
     hard_assert(y < HEIGHT);
+    s_dirty = true;
     uint32_t * start = s_display + (HEIGHT - 1 - y) * WIDTH;
     return std::span<uint32_t, WIDTH>{start, WIDTH};
 }
 
 std::span<uint32_t, WIDTH * HEIGHT> raw_data() {
+    s_dirty = true;
     return s_display;
 }
 

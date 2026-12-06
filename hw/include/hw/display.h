@@ -15,7 +15,7 @@ struct Colour {
     // Reduce max brightness because it's very bright.
     static inline constexpr uint8_t scale = 4;
 
-    constexpr uint32_t encode() {
+    constexpr uint32_t encode() const {
 
         // Encode the RGB value as the LED strip expects to see it.
         const uint32_t grb =

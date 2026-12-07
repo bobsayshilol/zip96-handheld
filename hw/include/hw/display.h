@@ -13,7 +13,7 @@ struct Colour {
     uint8_t r, g, b;
 
     // Reduce max brightness because it's very bright.
-    static inline constexpr uint8_t scale = 4;
+    static inline constexpr uint8_t scale = 8;
 
     constexpr uint32_t encode() const {
 

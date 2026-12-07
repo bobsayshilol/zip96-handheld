@@ -52,8 +52,7 @@ void leave() {
 
 Scene update(uint32_t dt) {
     // Handle input.
-    auto const buttons = hw::input::read_all();
-    if (is_down<hw::input::B>(buttons)) {
+    if (is_down(hw::input::B)) {
         return Scene::Menu;
     }
 

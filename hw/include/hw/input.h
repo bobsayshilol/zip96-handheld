@@ -18,11 +18,14 @@ enum Mask : uint8_t {};
 void init();
 void update();
 
-Mask read_all();
+inline constexpr bool is_down(Button button) {
+    extern uint8_t s_down_mask;
+    return s_down_mask & static_cast<uint8_t>(button);
+}
 
-template <Button button>
-inline bool is_down(Mask all) {
-    return static_cast<uint8_t>(all) & static_cast<uint8_t>(button);
+inline constexpr bool is_held(Button button) {
+    extern uint8_t s_held_mask;
+    return s_held_mask & static_cast<uint8_t>(button);
 }
 
 } // namespace hw::input

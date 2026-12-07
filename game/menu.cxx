@@ -57,17 +57,15 @@ void leave() {
 
 Scene update(uint32_t dt) {
     // Handle input.
-    auto const buttons = hw::input::read_all();
-    if (is_down<hw::input::A>(buttons)) {
+    if (is_down(hw::input::A)) {
         return next_scenes[s_next];
     }
 
-    // TODO: need an is_pressed<>() too
-    if (is_down<hw::input::Left>(buttons)) {
+    if (is_down(hw::input::Left)) {
         if (s_next == 0) s_next = next_scenes.size();
         s_next = s_next - 1;
         redraw();
-    } else if (is_down<hw::input::Right>(buttons)) {
+    } else if (is_down(hw::input::Right)) {
         s_next = s_next + 1;
         if (s_next == next_scenes.size()) s_next = 0;
         redraw();

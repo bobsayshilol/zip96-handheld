@@ -17,6 +17,9 @@ enum class Note : uint32_t {
     Fs5 = 740,
     G5 = 784,
     Gs5 = 831,
+    A5 = 880,
+    As5 = 932,
+    B5 = 988,
 };
 
 void init();

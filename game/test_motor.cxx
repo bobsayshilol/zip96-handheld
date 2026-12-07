@@ -20,6 +20,7 @@ constexpr uint32_t motor_shift = 9;
 constexpr uint32_t motor_off = static_cast<uint32_t>(hw::vibrate::Strength::Off) << motor_shift;
 constexpr uint32_t motor_max = static_cast<uint32_t>(hw::vibrate::Strength::Max) << motor_shift;
 uint32_t s_motor_speed_scaled;
+bool s_motor_on;
 
 bool adjust_motor(uint32_t dt) {
     constexpr uint8_t step = 1;
@@ -33,9 +34,18 @@ bool adjust_motor(uint32_t dt) {
         changed = true;
     }
 
+    if (is_down(hw::input::A)) {
+        s_motor_on = !s_motor_on;
+        changed = true;
+    }
+
     if (changed) {
-        const uint8_t strength = s_motor_speed_scaled >> motor_shift;
-        hw::vibrate::run(static_cast<hw::vibrate::Strength>(strength));
+        if (s_motor_on) {
+            const uint8_t strength = s_motor_speed_scaled >> motor_shift;
+            hw::vibrate::run(static_cast<hw::vibrate::Strength>(strength));
+        } else {
+            hw::vibrate::stop();
+        }
     }
     return changed;
 }
@@ -43,17 +53,38 @@ bool adjust_motor(uint32_t dt) {
 //
 
 bool s_tone_on;
-hw::sound::Note s_tone_note;
+uint8_t s_tone_note_idx;
+constexpr hw::sound::Note notes[] {
+    hw::sound::Note::A4,
+    hw::sound::Note::B4,
+    hw::sound::Note::C5,
+    hw::sound::Note::D5,
+    hw::sound::Note::E5,
+    hw::sound::Note::F5,
+    hw::sound::Note::G5,
+    hw::sound::Note::A5,
+};
 
 bool adjust_tone(uint32_t dt) {
     bool changed = false;
+    if (is_down(hw::input::Right)) {
+        s_tone_note_idx++;
+        if (s_tone_note_idx == std::size(notes)) s_tone_note_idx = 0;
+        changed = true;
+    } else if (is_down(hw::input::Left)) {
+        if (s_tone_note_idx == 0) s_tone_note_idx = std::size(notes);
+        s_tone_note_idx--;
+        changed = true;
+    }
 
-    // TODO
-    (void)s_tone_note;
+    if (is_down(hw::input::A)) {
+        s_tone_on = !s_tone_on;
+        changed = true;
+    }
 
     if (changed) {
         if (s_tone_on) {
-            hw::sound::play(s_tone_note);
+            hw::sound::play(notes[s_tone_note_idx]);
         } else {
             hw::sound::stop();
         }
@@ -66,16 +97,18 @@ bool adjust_tone(uint32_t dt) {
 void redraw() {
     hw::display::clear(hw::display::colours::Black);
 
-    constexpr uint8_t spacing = 1;
     constexpr uint8_t motor_line = 5;
     constexpr uint8_t tone_line = 2;
 
+    auto colour = [](bool on) { return on ? hw::display::colours::Green : hw::display::colours::Red; };
+
     // Show the motor strength.
     {
-        const uint8_t width = hw::display::WIDTH - 2 * spacing;
+        constexpr uint8_t spacing = 1;
+        constexpr uint8_t width = hw::display::WIDTH - 2 * spacing;
         const uint8_t width_on = width * (s_motor_speed_scaled - motor_off) / motor_max;
         auto line = hw::display::line_data(motor_line);
-        auto on_end = std::fill_n(line.begin() + spacing, width_on, hw::display::colours::Red.encode());
+        auto on_end = std::fill_n(line.begin() + spacing, width_on, colour(s_motor_on).encode());
         std::fill_n(on_end, width - width_on, hw::display::colours::White.encode());
 
         if (s_selected == Selected::Motor) line[0] = hw::display::colours::Blue.encode();
@@ -83,10 +116,12 @@ void redraw() {
 
     // Show the tone.
     {
-        const uint8_t width = hw::display::WIDTH - 2 * spacing;
+        constexpr uint8_t spacing = 2;
+        constexpr uint8_t width = hw::display::WIDTH - 2 * spacing;
+        static_assert(width == std::size(notes));
         auto line = hw::display::line_data(tone_line);
         std::fill_n(line.begin() + spacing, width, hw::display::colours::White.encode());
-        //line[] = hw::display::colours::Green;
+        line[spacing + s_tone_note_idx] = colour(s_tone_on).encode();
 
         if (s_selected == Selected::Tone) line[0] = hw::display::colours::Blue.encode();
     }
@@ -100,7 +135,8 @@ void enter() {
     // Reset all state.
     s_selected = Selected::Motor;
     s_motor_speed_scaled = motor_off;
-    s_tone_note = hw::sound::Note::A4;
+    s_motor_on = false;
+    s_tone_note_idx = 0;
     s_tone_on = false;
 
     redraw();

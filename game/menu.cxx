@@ -39,7 +39,7 @@ void redraw() {
     constexpr uint8_t spacing = 1;
     const uint8_t x = spacing + (hw::display::WIDTH - 2 * spacing) * s_next / next_scenes.size();
     for (uint8_t y = 3; y <= 6; y++) {
-        hw::display::set_pixel({x, 5}, hw::display::colours::Green);
+        hw::display::set_pixel({x, y}, hw::display::colours::Green);
     }
 }
 

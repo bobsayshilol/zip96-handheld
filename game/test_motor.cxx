@@ -16,7 +16,7 @@ enum class Selected { Motor, Tone, } s_selected;
 //
 
 // Scaled to allow scrolling.
-constexpr uint32_t motor_shift = 9;
+constexpr uint32_t motor_shift = 8;
 constexpr uint32_t motor_off = static_cast<uint32_t>(hw::vibrate::Strength::Off) << motor_shift;
 constexpr uint32_t motor_max = static_cast<uint32_t>(hw::vibrate::Strength::Max) << motor_shift;
 uint32_t s_motor_speed_scaled;

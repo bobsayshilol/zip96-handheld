@@ -1,6 +1,7 @@
 #include "hw/sound.h"
 #include "hw/vibrate.h"
 #include <hardware/gpio.h>
+#include <hardware/irq.h>
 #include <hardware/pwm.h>
 
 // Note: quiet without batteries
@@ -63,6 +64,114 @@ void stop() {
 namespace detail {
 uint16_t g_current_wrap;
 } // namespace detail
+
+//
+
+namespace {
+
+// hz = speed / (clkdiv * (wrap + 1))
+constexpr uint8_t HQ_CLOCK_DIV = 4;
+constexpr uint16_t HQ_FIXED_WRAP = CLOCK_SPEED / (HQ_CLOCK_DIV * HQ_SAMPLING_RATE_HZ) - 1;
+
+struct Source {
+    volatile bool playing;
+
+    // Only mixer has access when playing, and vice-versa.
+    const int16_t * data;
+    uint32_t size;
+
+    // Can only be called by mixer.
+    int16_t next() {
+        int16_t sample = 0;
+        if (size == 0) {
+            playing = false;
+        } else {
+            sample = *data++;
+            size--;
+        }
+        return sample;
+    }
+};
+
+Source s_sources[4];
+
+Source & get_source(Voice voice) {
+    const uint8_t idx = static_cast<uint8_t>(voice);
+    hard_assert(idx < 4);
+    return s_sources[idx];
+}
+
+void on_pwm_wrap() {
+    // Mix active sources.
+    int16_t sample = 0;
+    for (Source & source : s_sources) {
+        if (source.playing) {
+            sample += source.next(); // / 4
+        }
+    }
+
+    // Scale to wrap.
+    uint16_t voltage = static_cast<int32_t>(sample) + 0x8000; // DC offset
+    static_assert(HQ_FIXED_WRAP == 2342); // approximately 2048
+    voltage /= 0x10000 / 2048 / 2; // TODO: what's the right cap here?
+
+    // Clear flag.
+    pwm_clear_irq(speaker_slice);
+
+    // Set value.
+    pwm_set_chan_level(speaker_slice, speaker_channel, voltage);
+}
+
+} // namespace
+
+void hq_enter() {
+    // vibrate can't work with this.
+    vibrate::stop();
+
+    // Stop anything from playing.
+    for (Source & source : s_sources) {
+        source.playing = false;
+    }
+
+    // Setup IRQ on the pin.
+    pwm_clear_irq(speaker_slice);
+    pwm_set_irq_enabled(speaker_slice, true);
+    irq_set_exclusive_handler(PWM_DEFAULT_IRQ_NUM(), on_pwm_wrap);
+    irq_set_enabled(PWM_DEFAULT_IRQ_NUM(), true);
+
+    // Setup clock to run at sampling rate.
+    pwm_set_clkdiv_int_frac4(speaker_slice, HQ_CLOCK_DIV, 0);
+    pwm_set_wrap(speaker_slice, HQ_FIXED_WRAP);
+
+    // Silence to start.
+    pwm_set_chan_level(speaker_slice, speaker_channel, 0);
+}
+
+void hq_leave() {
+    // Deinit.
+    irq_set_enabled(PWM_DEFAULT_IRQ_NUM(), false);
+    pwm_set_irq_enabled(speaker_slice, false);
+
+    // Revert to ordinary mode.
+    init();
+}
+
+void hq_set(Voice voice, const int16_t * data, uint32_t size) {
+    Source & source = get_source(voice);
+    hard_assert(!source.playing);
+    source.data = data;
+    source.size = size;
+}
+
+void hq_play(Voice voice) {
+    Source & source = get_source(voice);
+    source.playing = true;
+}
+
+void hq_stop(Voice voice) {
+    Source & source = get_source(voice);
+    source.playing = false;
+}
 
 } // namespace hw::sound
 

@@ -32,5 +32,24 @@ namespace detail {
 extern uint16_t g_current_wrap;
 } // namespace detail
 
+//
+
+constexpr uint32_t HQ_SAMPLING_RATE_HZ = 16'000;
+
+// Switch to high quality mode.
+// Cannot be used with ordinary mode above, or with vibrate.
+void hq_enter();
+void hq_leave();
+
+enum class Voice : uint8_t {
+    v0 = 0,
+    v1 = 1,
+    v2 = 2,
+    v3 = 3,
+};
+void hq_set(Voice voice, const int16_t * data, uint32_t size); // TODO: ADPCM
+void hq_play(Voice voice);
+void hq_stop(Voice voice);
+
 } // namespace hw::sound
 

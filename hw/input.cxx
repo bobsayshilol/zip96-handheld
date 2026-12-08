@@ -1,5 +1,9 @@
 #include "hw/input.h"
+
 #include <hardware/gpio.h>
+
+#include <algorithm>
+#include <array>
 #include <initializer_list>
 
 namespace hw::input {
@@ -16,7 +20,10 @@ constexpr uint RIGHT_PIN = 15;
 
 #define MASK(x) (uint32_t(1) << (x))
 
-uint8_t read_all() {
+constexpr uint32_t DEBOUNCE_US = 1'000;
+uint32_t s_debouncers[6];
+
+uint8_t read_all(uint32_t dt) {
 #if PICO_RP2350 // see errata 9
     auto read_pin = [](uint pin) {
         gpio_set_input_enabled(pin, true);
@@ -32,15 +39,24 @@ uint8_t read_all() {
     };
 #endif
 
-    // TODO: debounce
+    auto debounce_pin = [&](uint pin, uint32_t & debouncer) {
+        if (!read_pin(pin)) {
+            debouncer = 0;
+        } else if (debouncer >= DEBOUNCE_US) {
+            return true;
+        } else {
+            debouncer += dt;
+        }
+        return false;
+    };
 
     uint8_t mask = 0;
-    if (read_pin(A_PIN))     mask |= Button::A;
-    if (read_pin(B_PIN))     mask |= Button::B;
-    if (read_pin(UP_PIN))    mask |= Button::Up;
-    if (read_pin(DOWN_PIN))  mask |= Button::Down;
-    if (read_pin(LEFT_PIN))  mask |= Button::Left;
-    if (read_pin(RIGHT_PIN)) mask |= Button::Right;
+    mask |= debounce_pin(A_PIN,     s_debouncers[0]) ? Button::A : 0;
+    mask |= debounce_pin(B_PIN,     s_debouncers[1]) ? Button::B : 0;
+    mask |= debounce_pin(UP_PIN,    s_debouncers[2]) ? Button::Up : 0;
+    mask |= debounce_pin(DOWN_PIN,  s_debouncers[3]) ? Button::Down : 0;
+    mask |= debounce_pin(LEFT_PIN,  s_debouncers[4]) ? Button::Left : 0;
+    mask |= debounce_pin(RIGHT_PIN, s_debouncers[5]) ? Button::Right : 0;
     return mask;
 }
 
@@ -67,10 +83,13 @@ void init() {
         gpio_set_input_enabled(pin, false);
 #endif
     }
+
+    // Reset debouncers.
+    std::fill(std::begin(s_debouncers), std::end(s_debouncers), 0);
 }
 
-void update() {
-    const uint8_t new_mask = read_all();
+void update(uint32_t dt) {
+    const uint8_t new_mask = read_all(dt);
     s_down_mask = new_mask & ~s_held_mask;
     s_held_mask = new_mask;
 }

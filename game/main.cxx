@@ -28,7 +28,7 @@ int main() {
         // Do updates.
         hw::board::update();
         hw::display::update(dt);
-        hw::input::update();
+        hw::input::update(dt);
         hw::sound::update();
         hw::vibrate::update();
 

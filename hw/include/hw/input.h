@@ -16,7 +16,7 @@ enum Button : uint8_t {
 enum Mask : uint8_t {};
 
 void init();
-void update();
+void update(uint32_t dt);
 
 inline constexpr bool is_down(Button button) {
     extern uint8_t s_down_mask;

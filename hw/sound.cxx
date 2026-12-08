@@ -70,7 +70,7 @@ uint16_t g_current_wrap;
 namespace {
 
 // hz = speed / (clkdiv * (wrap + 1))
-constexpr uint8_t HQ_CLOCK_DIV = 4;
+constexpr uint8_t HQ_CLOCK_DIV = 2;
 constexpr uint16_t HQ_FIXED_WRAP = CLOCK_SPEED / (HQ_CLOCK_DIV * HQ_SAMPLING_RATE_HZ) - 1;
 
 struct Source {
@@ -125,9 +125,6 @@ void on_pwm_wrap() {
 } // namespace
 
 void hq_enter() {
-    // vibrate can't work with this.
-    vibrate::stop();
-
     // Stop anything from playing.
     for (Source & source : s_sources) {
         source.playing = false;
@@ -145,6 +142,10 @@ void hq_enter() {
 
     // Silence to start.
     pwm_set_chan_level(speaker_slice, speaker_channel, 0);
+
+    // Update vibrate.
+    detail::g_current_wrap = HQ_FIXED_WRAP;
+    vibrate::detail::wrap_changed();
 }
 
 void hq_leave() {
@@ -154,6 +155,7 @@ void hq_leave() {
 
     // Revert to ordinary mode.
     init();
+    vibrate::detail::wrap_changed();
 }
 
 void hq_set(Voice voice, const int16_t * data, uint32_t size) {

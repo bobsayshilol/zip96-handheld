@@ -34,10 +34,10 @@ extern uint16_t g_current_wrap;
 
 //
 
-constexpr uint32_t HQ_SAMPLING_RATE_HZ = 16'000;
+constexpr uint32_t HQ_SAMPLING_RATE_HZ = 32'000;
 
 // Switch to high quality mode.
-// Cannot be used with ordinary mode above, or with vibrate.
+// Cannot be used with ordinary mode above.
 void hq_enter();
 void hq_leave();
 

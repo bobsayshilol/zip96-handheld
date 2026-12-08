@@ -85,6 +85,24 @@ void set_pixel(Coord pos, Colour col) {
     s_dirty = true;
 }
 
+void draw_image(Coord pos, Size size, const Colour * data) {
+    hard_assert(pos.x + size.x <= WIDTH);
+    hard_assert(pos.y + size.y <= HEIGHT);
+
+    const uint8_t idx = pos.y * WIDTH + pos.x;
+    uint32_t * base = s_display + idx;
+    for (uint8_t sy = 0; sy < size.y; sy++) {
+        uint32_t * line = base;
+        for (uint8_t sx = 0; sx < size.x; sx++) {
+            *line = data->encode();
+            line++;
+            data++;
+        }
+        base += WIDTH;
+    }
+    s_dirty = true;
+}
+
 void clear(Colour col) {
     const uint32_t c = col.encode();
     for (uint32_t & val : s_display) {

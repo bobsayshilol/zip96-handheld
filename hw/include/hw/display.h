@@ -9,6 +9,7 @@ constexpr uint8_t WIDTH = 12;
 constexpr uint8_t HEIGHT = 8;
 
 struct Coord { uint8_t x, y; };
+struct Size { uint8_t x, y; };
 struct Colour {
     uint8_t r, g, b;
 
@@ -45,10 +46,32 @@ void init();
 void update(uint32_t dt);
 
 void set_pixel(Coord pos, Colour col);
+void draw_image(Coord pos, Size size, const Colour * data);
 void clear(Colour col);
 
 std::span<uint32_t, WIDTH> line_data(uint8_t y);
 std::span<uint32_t, WIDTH * HEIGHT> raw_data(); // Note: y is flipped.
+
+// Helper to create images.
+#define DEFINE_IMAGE(name, WIDTH, HEIGHT, ...) \
+    namespace image_internal_##name { \
+        using namespace hw::display; \
+        using namespace hw::display::colours; \
+        struct Data { \
+            static inline constexpr Colour data[] = { __VA_ARGS__ }; \
+        }; \
+        static_assert(std::size(Data::data) == WIDTH * HEIGHT, "Incorrect data for image size"); \
+    } \
+    struct name { \
+        static inline constexpr uint8_t width = WIDTH; \
+        static inline constexpr uint8_t height = HEIGHT; \
+        using ns = image_internal_##name::Data; \
+    }
+
+template <typename Image>
+void draw_image(Coord pos) {
+    draw_image(pos, {Image::width, Image::height}, Image::ns::data);
+}
 
 } // namespace hw::display
 

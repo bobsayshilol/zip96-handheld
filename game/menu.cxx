@@ -32,15 +32,35 @@ uint8_t s_next;
 
 //
 
+DEFINE_IMAGE(left_arrow, 3, 5,
+    Black, Black, Green,
+    Black, Green, Green,
+    Green, Green, Green,
+    Black, Green, Green,
+    Black, Black, Green,
+);
+DEFINE_IMAGE(right_arrow, 3, 5,
+    Green, Black, Black,
+    Green, Green, Black,
+    Green, Green, Green,
+    Green, Green, Black,
+    Green, Black, Black,
+);
+
+//
+
 void redraw() {
     hw::display::clear(hw::display::colours::Black);
 
     // TODO: something better than this
-    constexpr uint8_t spacing = 1;
+    constexpr uint8_t spacing = 3;
     const uint8_t x = spacing + (hw::display::WIDTH - 2 * spacing) * s_next / next_scenes.size();
-    for (uint8_t y = 3; y <= 6; y++) {
-        hw::display::set_pixel({x, y}, hw::display::colours::Green);
+    for (uint8_t y = 3; y < 6; y++) {
+        hw::display::set_pixel({x, y}, hw::display::colours::Blue);
     }
+
+    hw::display::draw_image<left_arrow> ({0, 2}); static_assert(left_arrow::width  == spacing);
+    hw::display::draw_image<right_arrow>({9, 2}); static_assert(right_arrow::width == spacing);
 }
 
 } // namespace

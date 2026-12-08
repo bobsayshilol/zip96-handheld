@@ -78,8 +78,8 @@ void set_pixel(Coord pos, Colour col) {
     hard_assert(pos.x < WIDTH);
     hard_assert(pos.y < HEIGHT);
 
-    // (0,0) is bottom left.
-    const uint8_t idx = (HEIGHT - 1 - pos.y) * WIDTH + pos.x;
+    // (0,0) is top left.
+    const uint8_t idx = pos.y * WIDTH + pos.x;
     s_display[idx] = col.encode();
 
     s_dirty = true;
@@ -97,7 +97,7 @@ void clear(Colour col) {
 std::span<uint32_t, WIDTH> line_data(uint8_t y) {
     hard_assert(y < HEIGHT);
     s_dirty = true;
-    uint32_t * start = s_display + (HEIGHT - 1 - y) * WIDTH;
+    uint32_t * start = s_display + y * WIDTH;
     return std::span<uint32_t, WIDTH>{start, WIDTH};
 }
 

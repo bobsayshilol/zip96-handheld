@@ -37,9 +37,8 @@ void enter() {
     init_temperature();
 
     hw::display::clear(hw::display::colours::Black);
-
     for (uint8_t y = 2; y < 6; y++) {
-        for (uint8_t x = 8 - y; x <= 4 + y; x++) {
+        for (uint8_t x = 1 + y; x <= 11 - y; x++) {
             hw::display::set_pixel({x, y}, hw::display::colours::Blue);
         }
     }

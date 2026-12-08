@@ -36,8 +36,8 @@ void tick_in() {
 
     // Take a step.
     switch (s_dir) {
-        case Dir::Up: s_pos_y++; break;
-        case Dir::Down: s_pos_y--; break;
+        case Dir::Up: s_pos_y--; break;
+        case Dir::Down: s_pos_y++; break;
         case Dir::Left: s_pos_x--; break;
         case Dir::Right: s_pos_x++; break;
     }
@@ -46,10 +46,10 @@ void tick_in() {
     if (s_pos_x >= WIDTH || s_pos_y >= HEIGHT || s_hit.test(idx())) {
         // Undo step, change direction, take new step.
         switch (s_dir) {
-            case Dir::Up: s_pos_y--; s_dir = Dir::Left; s_pos_x--; break;
-            case Dir::Down: s_pos_y++; s_dir = Dir::Right; s_pos_x++; break;
-            case Dir::Left: s_pos_x++; s_dir = Dir::Down; s_pos_y--; break;
-            case Dir::Right: s_pos_x--; s_dir = Dir::Up; s_pos_y++; break;
+            case Dir::Up: s_pos_y++; s_dir = Dir::Left; s_pos_x--; break;
+            case Dir::Down: s_pos_y--; s_dir = Dir::Right; s_pos_x++; break;
+            case Dir::Left: s_pos_x++; s_dir = Dir::Down; s_pos_y++; break;
+            case Dir::Right: s_pos_x--; s_dir = Dir::Up; s_pos_y--; break;
         }
     }
 
@@ -92,7 +92,7 @@ void enter() {
 
     // Start at bottom right.
     s_pos_x = hw::display::WIDTH - 1;
-    s_pos_y = 0;
+    s_pos_y = hw::display::HEIGHT - 1;
     s_dir = Dir::Up;
     s_hit.reset();
     s_fade = Fade::In;

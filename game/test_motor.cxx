@@ -97,8 +97,8 @@ bool adjust_tone(uint32_t dt) {
 void redraw() {
     hw::display::clear(hw::display::colours::Black);
 
-    constexpr uint8_t motor_line = 5;
-    constexpr uint8_t tone_line = 2;
+    constexpr uint8_t motor_line = 2;
+    constexpr uint8_t tone_line = 5;
 
     auto colour = [](bool on) { return on ? hw::display::colours::Green : hw::display::colours::Red; };
 

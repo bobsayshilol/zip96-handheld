@@ -110,9 +110,8 @@ void on_pwm_wrap() {
     }
 
     // Scale to wrap.
-    uint16_t voltage = static_cast<int32_t>(sample) + 0x8000; // DC offset
-    static_assert(HQ_FIXED_WRAP == 2342); // approximately 2048
-    voltage /= 0x10000 / 2048;
+    uint32_t voltage = static_cast<int32_t>(sample) + 0x8000; // DC offset
+    voltage = voltage * HQ_FIXED_WRAP / 0x10000;
 
     // Clear flag.
     pwm_clear_irq(speaker_slice);

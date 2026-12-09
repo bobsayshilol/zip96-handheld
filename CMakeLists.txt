@@ -32,5 +32,6 @@ add_compile_options(
     -g
 )
 
+add_subdirectory(utils)
 add_subdirectory(hw)
 add_subdirectory(game)

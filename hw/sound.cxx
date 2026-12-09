@@ -1,5 +1,6 @@
 #include "hw/sound.h"
 #include "hw/vibrate.h"
+#include "utils/adpcm.h"
 #include <hardware/gpio.h>
 #include <hardware/irq.h>
 #include <hardware/pwm.h>
@@ -77,17 +78,17 @@ struct Source {
     volatile bool playing;
 
     // Only mixer has access when playing, and vice-versa.
-    const int16_t * data;
-    uint32_t size;
+    utils::adpcm::Decoder decoder;
 
     // Can only be called by mixer.
     int16_t next() {
         int16_t sample = 0;
-        if (size == 0) {
-            playing = false;
-        } else {
-            sample = *data++;
-            size--;
+        if (playing) {
+            if (decoder.finished()) {
+                playing = false;
+            } else {
+                sample = decoder.next();
+            }
         }
         return sample;
     }
@@ -105,15 +106,13 @@ void on_pwm_wrap() {
     // Mix active sources.
     int16_t sample = 0;
     for (Source & source : s_sources) {
-        if (source.playing) {
-            sample += source.next(); // / 4
-        }
+        sample += source.next();
     }
 
     // Scale to wrap.
     uint16_t voltage = static_cast<int32_t>(sample) + 0x8000; // DC offset
     static_assert(HQ_FIXED_WRAP == 2342); // approximately 2048
-    voltage /= 0x10000 / 2048 / 2; // TODO: what's the right cap here?
+    voltage /= 0x10000 / 2048;
 
     // Clear flag.
     pwm_clear_irq(speaker_slice);
@@ -128,6 +127,7 @@ void hq_enter() {
     // Stop anything from playing.
     for (Source & source : s_sources) {
         source.playing = false;
+        source.decoder.reset(nullptr, 0);
     }
 
     // Setup IRQ on the pin.
@@ -158,21 +158,20 @@ void hq_leave() {
     vibrate::detail::wrap_changed();
 }
 
-void hq_set(Voice voice, const int16_t * data, uint32_t size) {
+void hq_set_playing(Voice voice, bool playing) {
+    Source & source = get_source(voice);
+    source.playing = playing;
+}
+
+void hq_set(Voice voice, const uint8_t * data, uint32_t sample_count) {
     Source & source = get_source(voice);
     hard_assert(!source.playing);
-    source.data = data;
-    source.size = size;
+    source.decoder.reset(data, sample_count);
 }
 
-void hq_play(Voice voice) {
+bool hq_debug_is_playing(Voice voice) {
     Source & source = get_source(voice);
-    source.playing = true;
-}
-
-void hq_stop(Voice voice) {
-    Source & source = get_source(voice);
-    source.playing = false;
+    return source.playing;
 }
 
 } // namespace hw::sound

@@ -20,6 +20,7 @@ pico_generate_pio_header(
 # Pull in our pico_stdlib which aggregates commonly used features
 target_link_libraries(hw
     PUBLIC
+        utils
         hardware_adc
         hardware_pio
         hardware_pwm

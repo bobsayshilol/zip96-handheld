@@ -47,9 +47,14 @@ enum class Voice : uint8_t {
     v2 = 2,
     v3 = 3,
 };
-void hq_set(Voice voice, const int16_t * data, uint32_t size); // TODO: ADPCM
-void hq_play(Voice voice);
-void hq_stop(Voice voice);
+
+void hq_set_playing(Voice voice, bool playing);
+
+// Set the ADPCM data for a voice (must be paused).
+void hq_set(Voice voice, const uint8_t * data, uint32_t num_samples);
+
+// TODO: for debugging
+bool hq_debug_is_playing(Voice voice);
 
 } // namespace hw::sound
 

@@ -1,5 +1,6 @@
 # Make the game
 add_executable(game
+    font.cxx
     main.cxx
     menu.cxx
     scenes.cxx

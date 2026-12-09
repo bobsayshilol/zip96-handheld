@@ -149,14 +149,28 @@ Encoded encode(std::vector<int16_t> const & data) {
     return encoded;
 }
 
-void write_header(std::string const & name, Encoded const & encoded) {
+void write_header(std::string const & name) {
     // Open output.
     std::ofstream output(name + ".h", std::ios::out);
     output << std::hex;
 
     // Write preamble.
+    output << "#include <cstdint>\n";
     output << "namespace " << name << " {\n";
-    output << "inline constexpr uint8_t data[] = {\n\t";
+    output << "extern const uint8_t data[];\n";
+    output << "extern const uint32_t num_samples;\n";
+    output << "} // namespace " << name << "\n";
+}
+
+void write_source(std::string const & name, Encoded const & encoded) {
+    // Open output.
+    std::ofstream output(name + ".cxx", std::ios::out);
+    output << std::hex;
+
+    // Write preamble.
+    output << "#include \"" << name << ".h\"\n";
+    output << "namespace " << name << " {\n";
+    output << "const uint8_t data[] = {\n\t";
 
     int counter = 0;
     for (int byte : encoded.data) {
@@ -169,7 +183,7 @@ void write_header(std::string const & name, Encoded const & encoded) {
 
     // Write postamble.
     output << "};\n";
-    output << "inline constexpr uint32_t num_samples = 0x" << encoded.num_samples << ";\n";
+    output << "const uint32_t num_samples = 0x" << encoded.num_samples << ";\n";
     output << "} // namespace " << name << "\n";
 }
 
@@ -204,7 +218,8 @@ int main(int argc, const char ** argv) {
 
     auto data = load_wav(input);
     auto encoded = encode(data);
-    write_header(output, encoded);
+    write_header(output);
+    write_source(output, encoded);
     if (ENABLE_DUMP) {
         write_raw(output, encoded);
     }

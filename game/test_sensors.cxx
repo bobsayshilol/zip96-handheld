@@ -1,61 +1,24 @@
 #include "font.h"
 #include "scenes.h"
 
+#include "hw/board.h"
 #include "hw/input.h"
 #include "hw/display.h"
 
 #include <cstdio>
-#include <hardware/adc.h>
-#include <string_view>
 
 namespace game::test_sensors {
 
 namespace {
 
-#if PICO_RP2350B
-constexpr uint TEMPERATURE_ADC = 8;
-#error untested
-#else
-constexpr uint BATTERY_ADC = 3;
-constexpr uint TEMPERATURE_ADC = 4;
-#endif
-
-void init_sensors() {
-    // Enable sensors.
-    adc_init();
-    adc_set_temp_sensor_enabled(true);
-    adc_gpio_init(26 + BATTERY_ADC);
-
-    // Setup RR mode.
-    const uint mask =
-        (uint(1) << BATTERY_ADC) |
-        (uint(1) << TEMPERATURE_ADC) |
-        0
-    ;
-    adc_set_round_robin(mask);
-
-    // Battery first.
-    adc_select_input(BATTERY_ADC);
-}
-
 char s_battery_str[32];
 char s_temperature_str[32];
 
-void read_temperature() {
-    // Read both, round-robin style.
-    const uint16_t adc_bat = adc_read();
-    const uint16_t adc_temp = adc_read();
-
-    // Calculate battery voltage.
-    const float bat_voltage_3 = adc_bat * 3.3f / (1 << 12); // scale up reading
-    const float bat_voltage = bat_voltage_3 * 3; // 1/3 resistor divider
-    snprintf(s_battery_str, sizeof(s_battery_str), "Volt:%7.3f V", bat_voltage);
+void update_sensors() {
+    const auto state = hw::board::sensors_read();
+    snprintf(s_battery_str, sizeof(s_battery_str), "Volt:%7.3f V", state.battery_voltage);
     printf("%s\n", s_battery_str);
-
-    // Calculate temperature.
-    const float temp_voltage = adc_temp * 3.3f / (1 << 12); // scale up reading
-    const float temperature = 27 - (temp_voltage - 0.706f) / 0.001721f; // see adc.h
-    snprintf(s_temperature_str, sizeof(s_temperature_str), "Temp:%7.3f C", temperature);
+    snprintf(s_temperature_str, sizeof(s_temperature_str), "Temp:%7.3f C", state.temperature_C);
     printf("%s\n", s_temperature_str);
 }
 
@@ -101,9 +64,9 @@ void redraw() {
 } // namespace
 
 void enter() {
-    // Setup.
-    init_sensors();
-    read_temperature();
+    // Enable sensor reading.
+    hw::board::sensors_enable();
+    update_sensors();
 
     // Reset input.
     s_ticker_left.reset();
@@ -116,7 +79,7 @@ void enter() {
 
 void leave() {
     // Disable the sensor when leaving.
-    adc_set_temp_sensor_enabled(false);
+    hw::board::sensors_disable();
 }
 
 Scene update(uint32_t dt) {
@@ -145,7 +108,7 @@ Scene update(uint32_t dt) {
     }
 
     if (is_down(hw::input::A)) {
-        read_temperature();
+        update_sensors();
         redraw();
     }
 

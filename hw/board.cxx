@@ -15,6 +15,14 @@ namespace hw::board {
 
 namespace {
 
+#if PICO_RP2350B
+constexpr uint TEMPERATURE_ADC = 8;
+#error untested
+#else
+constexpr uint BATTERY_ADC = 3;
+constexpr uint TEMPERATURE_ADC = 4;
+#endif
+
 } // namespace
 
 void init() {
@@ -51,6 +59,47 @@ void set_led(bool on) {
 #else
     cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, on);
 #endif
+}
+
+void sensors_enable() {
+    // Enable ADC.
+    adc_init();
+    adc_set_temp_sensor_enabled(true);
+    adc_gpio_init(26 + BATTERY_ADC);
+
+    // Setup RR mode.
+    const uint mask =
+        (uint(1) << BATTERY_ADC) |
+        (uint(1) << TEMPERATURE_ADC) |
+        0
+    ;
+    adc_set_round_robin(mask);
+
+    // Battery first.
+    adc_select_input(BATTERY_ADC);
+}
+
+SensorsState sensors_read() {
+    // Read both, round-robin style.
+    const uint16_t adc_bat = adc_read();
+    const uint16_t adc_temp = adc_read();
+
+    // Calculate battery voltage.
+    const float bat_voltage_3 = adc_bat * 3.3f / (1 << 12); // scale up reading
+    const float bat_voltage = bat_voltage_3 * 3; // 1/3 resistor divider
+
+    // Calculate temperature.
+    const float temp_voltage = adc_temp * 3.3f / (1 << 12); // scale up reading
+    const float temperature = 27 - (temp_voltage - 0.706f) / 0.001721f; // see adc.h
+
+    return {
+        .battery_voltage = bat_voltage,
+        .temperature_C = temperature,
+    };
+}
+
+void sensors_disable() {
+    adc_set_temp_sensor_enabled(false);
 }
 
 } // namespace hw::board

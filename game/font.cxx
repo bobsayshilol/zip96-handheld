@@ -52,6 +52,9 @@ void draw_char_small(Coord pos, Colour col, char ch) {
     namespace fnt = font_small;
     uint16_t mask = fnt::data[get(ch)];
 
+    static_assert(fnt::width + 1 == SMALL_WIDTH);
+    static_assert(fnt::height + 1 == SMALL_HEIGHT);
+
     for (int y = 0; y < fnt::height; y++) {
         for (int x = 0; x < fnt::width; x++) {
             // If the bit is set, write it.
@@ -64,6 +67,15 @@ void draw_char_small(Coord pos, Colour col, char ch) {
             // Next bit.
             mask >>= 1;
         }
+    }
+}
+
+void draw_small(Coord pos, Colour col, std::string_view str) {
+    // TODO: less lazy
+    for (const char ch : str) {
+        if (ch == '\0') break;
+        draw_char_small(pos, col, ch);
+        pos.x += SMALL_WIDTH;
     }
 }
 

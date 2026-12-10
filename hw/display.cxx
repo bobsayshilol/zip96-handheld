@@ -75,8 +75,7 @@ void update(uint32_t dt) {
 }
 
 void set_pixel(Coord pos, Colour col) {
-    hard_assert(pos.x < WIDTH);
-    hard_assert(pos.y < HEIGHT);
+    if (pos.x < 0 || pos.x >= WIDTH || pos.y < 0 || pos.y >= HEIGHT) return;
 
     // (0,0) is top left.
     const uint8_t idx = pos.y * WIDTH + pos.x;
@@ -86,19 +85,14 @@ void set_pixel(Coord pos, Colour col) {
 }
 
 void draw_image(Coord pos, Size size, const Colour * data) {
-    hard_assert(pos.x + size.x <= WIDTH);
-    hard_assert(pos.y + size.y <= HEIGHT);
-
-    const uint8_t idx = pos.y * WIDTH + pos.x;
-    uint32_t * base = s_display + idx;
+    // TODO: less lazy
     for (uint8_t sy = 0; sy < size.y; sy++) {
-        uint32_t * line = base;
         for (uint8_t sx = 0; sx < size.x; sx++) {
-            *line = data->encode();
-            line++;
-            data++;
+            Coord p = pos;
+            p.x += sx;
+            p.y += sy;
+            set_pixel(p, *data++);
         }
-        base += WIDTH;
     }
     s_dirty = true;
 }

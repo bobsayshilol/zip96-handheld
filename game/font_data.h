@@ -113,9 +113,9 @@ inline constexpr uint16_t data[] = {
         0b011
     ),
     _s( // R
-        0b110,
         0b111,
-        0b101
+        0b100,
+        0b100
     ),
     _s( // S
         0b011,

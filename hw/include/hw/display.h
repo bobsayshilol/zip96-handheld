@@ -8,7 +8,7 @@ namespace hw::display {
 constexpr uint8_t WIDTH = 12;
 constexpr uint8_t HEIGHT = 8;
 
-struct Coord { uint8_t x, y; };
+struct Coord { int16_t x, y; };
 struct Size { uint8_t x, y; };
 struct Colour {
     uint8_t r, g, b;

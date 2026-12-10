@@ -229,6 +229,11 @@ inline constexpr uint16_t data[] = {
         0b000,
         0b010
     ),
+    _s( // :
+        0b000,
+        0b010,
+        0b010
+    ),
 };
 
 } // namespace font_small

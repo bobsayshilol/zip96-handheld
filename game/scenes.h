@@ -10,7 +10,7 @@ namespace game {
     x(Menu, menu) \
     x(Splash, splash) \
     x(TestMotor, test_motor) \
-    x(TestTemp, test_temp) \
+    x(TestTemp, test_sensors) \
     // line intentionally blank
 
 // Enum for each scene.

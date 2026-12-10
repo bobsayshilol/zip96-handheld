@@ -35,7 +35,7 @@ FOR_ALL_SCENES(X)
 constexpr auto scene_names = []{
     std::array<std::string_view, num_available_scenes> array;
     std::string_view * ptr = array.data();
-#define X(e, n) if (can_visit(Scene::e)) *ptr++ = "   " #n; // add spacing for the scrolling below
+#define X(e, n) if (can_visit(Scene::e)) *ptr++ = "  " #n " "; // add spacing for the scrolling below
 FOR_ALL_SCENES(X)
 #undef X
     return array;

@@ -23,7 +23,7 @@ uint8_t get(uint8_t ch) {
     }
     idx += nums;
 
-    constexpr uint8_t extras = 4;
+    constexpr uint8_t extras = 5;
     const uint8_t qm = idx; // save ? index
     if (ch == '?') {
         return idx + 0;
@@ -33,6 +33,8 @@ uint8_t get(uint8_t ch) {
         return idx + 2;
     } else if (ch == '.') {
         return idx + 3;
+    } else if (ch == ':') {
+        return idx + 4;
     }
     idx += extras;
 

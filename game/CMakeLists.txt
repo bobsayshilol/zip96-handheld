@@ -6,7 +6,7 @@ add_executable(game
     scenes.cxx
     splash.cxx
     test_motor.cxx
-    test_temp.cxx
+    test_sensors.cxx
 )
 
 target_link_libraries(game

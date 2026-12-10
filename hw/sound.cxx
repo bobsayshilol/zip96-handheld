@@ -33,6 +33,8 @@ void init() {
     pwm_set_clkdiv_int_frac4(speaker_slice, CLOCK_DIV, 0);
     pwm_set_wrap(speaker_slice, 512);
     detail::g_current_wrap = 512;
+
+    // TODO: deactivate this when not active to reduce power consumption: base=~80mA, hq=~150mA
     pwm_set_enabled(speaker_slice, true);
 
     // Start off silent.
@@ -151,6 +153,7 @@ void hq_leave() {
     // Deinit.
     irq_set_enabled(PWM_DEFAULT_IRQ_NUM(), false);
     pwm_set_irq_enabled(speaker_slice, false);
+    irq_remove_handler(PWM_DEFAULT_IRQ_NUM(), on_pwm_wrap);
 
     // Revert to ordinary mode.
     init();

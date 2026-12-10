@@ -35,7 +35,7 @@ FOR_ALL_SCENES(X)
 constexpr auto scene_names = []{
     std::array<std::string_view, num_available_scenes> array;
     std::string_view * ptr = array.data();
-#define X(e, n) if (can_visit(Scene::e)) *ptr++ = "  " #n " "; // add spacing for the scrolling below
+#define X(e, n) if (can_visit(Scene::e)) *ptr++ = #n;
 FOR_ALL_SCENES(X)
 #undef X
     return array;
@@ -59,9 +59,9 @@ DEFINE_IMAGE(right_arrow, 2, 3,
 //
 
 struct Ticker {
-    static constexpr uint32_t COUNT = 500'000;
+    static constexpr uint32_t COUNT = 150'000;
     uint32_t ticker = 0;
-    uint8_t letter = 0;
+    uint16_t offset = 0;
 };
 static Ticker s_ticker;
 
@@ -80,12 +80,10 @@ void redraw() {
 
     {
         const std::string_view name = scene_names[s_next];
-        if (s_ticker.letter >= name.size()) s_ticker.letter = 0;
-        uint8_t x = 0;
-        for (char ch : name.substr(s_ticker.letter, 3)) {
-            font::draw_char_small({x, 4}, hw::display::colours::Red, ch);
-            x += 4;
-        }
+        const uint16_t scroll_len = font::SMALL_WIDTH * (name.size() + 3); // space for 3 extra spaces on screen
+        if (s_ticker.offset >= scroll_len) s_ticker.offset = 0;
+        const int16_t x = static_cast<int16_t>(hw::display::WIDTH) - s_ticker.offset;
+        font::draw_small({x, 4}, hw::display::colours::Red, name);
     }
 }
 
@@ -124,7 +122,7 @@ Scene update(uint32_t dt) {
     s_ticker.ticker += dt;
     if (s_ticker.ticker > s_ticker.COUNT) {
         s_ticker.ticker -= s_ticker.COUNT;
-        s_ticker.letter++;
+        s_ticker.offset++;
         redraw();
     }
 

@@ -49,30 +49,44 @@ void read_temperature() {
     // Calculate battery voltage.
     const float bat_voltage_3 = adc_bat * 3.3f / (1 << 12); // scale up reading
     const float bat_voltage = bat_voltage_3 * 3; // 1/3 resistor divider
-    snprintf(s_battery_str, sizeof(s_battery_str), "Volt:%9.5f V", bat_voltage);
+    snprintf(s_battery_str, sizeof(s_battery_str), "Volt:%7.3f V", bat_voltage);
     printf("%s\n", s_battery_str);
 
     // Calculate temperature.
     const float temp_voltage = adc_temp * 3.3f / (1 << 12); // scale up reading
     const float temperature = 27 - (temp_voltage - 0.706f) / 0.001721f; // see adc.h
-    snprintf(s_temperature_str, sizeof(s_temperature_str), "Temp:%9.5f C", temperature);
+    snprintf(s_temperature_str, sizeof(s_temperature_str), "Temp:%7.3f C", temperature);
     printf("%s\n", s_temperature_str);
 }
 
 //
 
-constexpr int8_t MAX_SCROLL = std::size(s_battery_str) - 2;
-int8_t s_scroll;
+// TODO: merge with the one in menu
+class Ticker {
+    static constexpr uint32_t COUNT = 50'000;
+    uint32_t ticker = 0;
+public:
+    void reset() { ticker = 0; }
+    bool tick(uint32_t dt) {
+        ticker += dt;
+        if (ticker > COUNT) {
+            ticker -= COUNT;
+            return true;
+        }
+        return false;
+    }
+};
+static Ticker s_ticker_left, s_ticker_right;
+
+constexpr int16_t MAX_SCROLL = font::SMALL_WIDTH * (std::size(s_battery_str) - 2);
+int16_t s_scroll;
 
 void redraw() {
     hw::display::clear(hw::display::colours::Black);
 
     auto print_3_chars = [](std::string_view str, uint8_t y, font::Colour col) {
-        uint8_t x = 0;
-        for (char ch : str.substr(s_scroll, 3)) {
-            font::draw_char_small({x, y}, col, ch);
-            x += 4;
-        }
+        const int16_t x = -s_scroll;
+        font::draw_small({x, y}, col, str);
     };
 
     // Display temperature.
@@ -91,6 +105,10 @@ void enter() {
     init_sensors();
     read_temperature();
 
+    // Reset input.
+    s_ticker_left.reset();
+    s_ticker_right.reset();
+
     // Draw.
     s_scroll = 0;
     redraw();
@@ -107,14 +125,23 @@ Scene update(uint32_t dt) {
         return Scene::Menu;
     }
 
-    if (is_down(hw::input::Left)) {
-        s_scroll--;
-        if (s_scroll < 0) s_scroll = 0;
-        redraw();
-    } else if (is_down(hw::input::Right)) {
-        s_scroll++;
-        if (s_scroll >= MAX_SCROLL) s_scroll = MAX_SCROLL;
-        redraw();
+    if (is_held(hw::input::Left)) {
+        if (s_ticker_left.tick(dt)) {
+            s_scroll--;
+            if (s_scroll < 0) s_scroll = 0;
+            redraw();
+        }
+    } else {
+        s_ticker_left.reset();
+    }
+    if (is_held(hw::input::Right)) {
+        if (s_ticker_right.tick(dt)) {
+            s_scroll++;
+            if (s_scroll >= MAX_SCROLL) s_scroll = MAX_SCROLL;
+            redraw();
+        }
+    } else {
+        s_ticker_right.reset();
     }
 
     if (is_down(hw::input::A)) {

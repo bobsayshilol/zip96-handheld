@@ -70,10 +70,10 @@ void redraw() {
 
     // TODO: something better than this
     constexpr uint8_t spacing = 3;
-    const uint8_t x = spacing + (hw::display::WIDTH - 2 * spacing) * s_next / next_scenes.size();
-    for (uint8_t y = 0; y < 3; y++) {
-        hw::display::set_pixel({x, y}, hw::display::colours::Blue);
-    }
+    constexpr uint8_t width = hw::display::WIDTH - 2 * spacing;
+    static_assert(next_scenes.size() <= width);
+    const uint8_t x = spacing + s_next;
+    hw::display::set_pixel({x, 1}, hw::display::colours::Blue);
 
     hw::display::draw_image<left_arrow> ({ 0, 0}); static_assert(left_arrow::width  < spacing);
     hw::display::draw_image<right_arrow>({10, 0}); static_assert(right_arrow::width < spacing);

@@ -1,5 +1,6 @@
 # Make the game
 add_executable(game
+    battery.cxx
     font.cxx
     main.cxx
     menu.cxx

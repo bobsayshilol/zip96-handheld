@@ -23,6 +23,35 @@ constexpr uint BATTERY_ADC = 3;
 constexpr uint TEMPERATURE_ADC = 4;
 #endif
 
+// Sanity check.
+constexpr bool check_voltage_mapping() {
+    // Check certain values.
+    const struct { float voltage; unsigned percentage; } tests[] {
+        {1.40f, 99},
+        {1.30f, 82},
+        {1.25f, 50},
+        {1.20f, 20},
+        {1.10f, 5},
+        {1.00f, 2},
+        {0.90f, 0},
+    };
+    for (auto [v, p] : tests) {
+        if (voltage_to_percentage(v) != p) return false;
+    }
+
+    // Check it's not increasing.
+    unsigned last_percentage = 100;
+    for (int voltage = 150; voltage >= 0; voltage--) {
+        const unsigned percentage = voltage_to_percentage(voltage);
+        if (percentage > last_percentage) return false;
+        last_percentage = percentage;
+    }
+
+    // Final should be 0.
+    return last_percentage == 0;
+}
+static_assert(check_voltage_mapping());
+
 } // namespace
 
 void init() {

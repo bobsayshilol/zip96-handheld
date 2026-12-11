@@ -37,6 +37,7 @@ struct Colour {
 namespace colours {
 constexpr Colour Black{0, 0, 0};
 constexpr Colour White{255, 255, 255};
+constexpr Colour Grey{128, 128, 128};
 constexpr Colour Red{255, 0, 0};
 constexpr Colour Green{0, 255,0};
 constexpr Colour Blue{0, 0, 255};

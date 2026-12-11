@@ -5,6 +5,8 @@
 #include "hw/input.h"
 #include "hw/display.h"
 
+#include "utils/ticker.h"
+
 #include <cstdio>
 
 namespace game::test_sensors {
@@ -24,22 +26,7 @@ void update_sensors() {
 
 //
 
-// TODO: merge with the one in menu
-class Ticker {
-    static constexpr uint32_t COUNT = 50'000;
-    uint32_t ticker = 0;
-public:
-    void reset() { ticker = 0; }
-    bool tick(uint32_t dt) {
-        ticker += dt;
-        if (ticker > COUNT) {
-            ticker -= COUNT;
-            return true;
-        }
-        return false;
-    }
-};
-static Ticker s_ticker_left, s_ticker_right;
+utils::Ticker<50'000> s_ticker_left, s_ticker_right;
 
 constexpr int16_t MAX_SCROLL = font::SMALL_WIDTH * (std::size(s_battery_str) - 2);
 int16_t s_scroll;

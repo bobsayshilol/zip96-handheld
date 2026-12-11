@@ -2,7 +2,9 @@
 
 #include "hw/board.h"
 #include "hw/display.h"
-#include "scenes.h"
+
+#include "utils/ticker.h"
+
 #include <bitset> // TODO: this brings in a lot of stdlib stuff (exceptions, aborts, logging, etc...)
 
 namespace game::splash {
@@ -10,7 +12,7 @@ namespace game::splash {
 namespace {
 
 constexpr uint32_t TICK_EVERY = 20'000;
-uint32_t s_ticker_us = 0;
+utils::Ticker<TICK_EVERY> s_ticker;
 
 // In fills the grid, Out clears it.
 enum class Fade { In, Out, Done } s_fade;
@@ -96,6 +98,7 @@ void enter() {
     s_dir = Dir::Up;
     s_hit.reset();
     s_fade = Fade::In;
+    s_ticker.reset();
 
     // Start with debug pin.
     hw::board::set_led(true);
@@ -105,11 +108,7 @@ void leave() {
 }
 
 Scene update(uint32_t dt) {
-    s_ticker_us += dt;
-
-    if (s_ticker_us >= TICK_EVERY) {
-        s_ticker_us -= TICK_EVERY;
-
+    if (s_ticker.tick(dt)) {
         switch (s_fade) {
             case Fade::In: tick_in(); break;
             case Fade::Out: tick_out(); break;

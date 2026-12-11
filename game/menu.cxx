@@ -58,12 +58,8 @@ DEFINE_IMAGE(right_arrow, 2, 3,
 
 //
 
-struct Ticker {
-    static constexpr uint32_t COUNT = 150'000;
-    uint32_t ticker = 0;
-    uint16_t offset = 0;
-};
-static Ticker s_ticker;
+utils::Ticker<150'000> s_ticker;
+uint16_t s_scroll;
 
 void redraw() {
     hw::display::clear(hw::display::colours::Black);
@@ -81,8 +77,8 @@ void redraw() {
     {
         const std::string_view name = scene_names[s_next];
         const uint16_t scroll_len = font::SMALL_WIDTH * (name.size() + 3); // space for 3 extra spaces on screen
-        if (s_ticker.offset >= scroll_len) s_ticker.offset = 0;
-        const int16_t x = static_cast<int16_t>(hw::display::WIDTH) - s_ticker.offset;
+        if (s_scroll >= scroll_len) s_scroll = 0;
+        const int16_t x = static_cast<int16_t>(hw::display::WIDTH) - s_scroll;
         font::draw_small({x, 4}, hw::display::colours::Red, name);
     }
 }
@@ -93,7 +89,8 @@ void enter() {
     hw::display::clear(hw::display::colours::Black);
 
     s_next = 0;
-    s_ticker = {};
+    s_ticker.reset();
+    s_scroll = 0;
     redraw();
 }
 
@@ -119,10 +116,8 @@ Scene update(uint32_t dt) {
     }
 
     // Scroll the ticker.
-    s_ticker.ticker += dt;
-    if (s_ticker.ticker > s_ticker.COUNT) {
-        s_ticker.ticker -= s_ticker.COUNT;
-        s_ticker.offset++;
+    if (s_ticker.tick(dt)) {
+        s_scroll++;
         redraw();
     }
 

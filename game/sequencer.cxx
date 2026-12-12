@@ -126,6 +126,7 @@ enum class Screen {
 int16_t s_scroll_x;
 uint16_t s_grid_qb;
 uint8_t s_grid_note;
+utils::Ticker<100'000> s_scroll_x_ticker, s_scroll_y_ticker;
 
 int16_t to_ui_x(uint16_t qb) { return 2 * qb - s_scroll_x; }
 int16_t to_ui_y(uint16_t note) { return 1 + 2 * note; }
@@ -173,12 +174,18 @@ void draw() {
 bool bpm_update(uint32_t dt) {
     bool redraw = false;
 
-    if (is_down(hw::input::Button::Left)) {
-        adjust_bpm(-1);
-        redraw = true;
-    } else if (is_down(hw::input::Button::Right)) {
-        adjust_bpm(1);
-        redraw = true;
+    if (is_held(hw::input::Button::Left)) {
+        if (is_down(hw::input::Button::Left) || s_scroll_x_ticker.tick(dt)) {
+            adjust_bpm(-1);
+            redraw = true;
+        }
+    } else if (is_held(hw::input::Button::Right)) {
+        if (is_down(hw::input::Button::Right) || s_scroll_x_ticker.tick(dt)) {
+            adjust_bpm(1);
+            redraw = true;
+        }
+    } else {
+        s_scroll_x_ticker.reset();
     }
 
     // Reset back to grid.
@@ -196,14 +203,20 @@ bool grid_update(uint32_t dt) {
     bool redraw = false;
 
     // Left and right wrap.
-    if (is_down(hw::input::Button::Left)) {
-        if (s_grid_qb == 0) s_grid_qb = MAX_QBS;
-        s_grid_qb--;
-        redraw = true;
-    } else if (is_down(hw::input::Button::Right)) {
-        s_grid_qb++;
-        if (s_grid_qb >= MAX_QBS) s_grid_qb = 0;
-        redraw = true;
+    if (is_held(hw::input::Button::Left)) {
+        if (is_down(hw::input::Button::Left) || s_scroll_x_ticker.tick(dt)) {
+            if (s_grid_qb == 0) s_grid_qb = MAX_QBS;
+            s_grid_qb--;
+            redraw = true;
+        }
+    } else if (is_held(hw::input::Button::Right)) {
+        if (is_down(hw::input::Button::Right) || s_scroll_x_ticker.tick(dt)) {
+            s_grid_qb++;
+            if (s_grid_qb >= MAX_QBS) s_grid_qb = 0;
+            redraw = true;
+        }
+    } else {
+        s_scroll_x_ticker.reset();
     }
 
     // Scrolling.
@@ -212,14 +225,20 @@ bool grid_update(uint32_t dt) {
     while (to_ui_x(s_grid_qb) >= hw::display::WIDTH) ++s_scroll_x;
 
     // Up and down change screen.
-    if (is_down(hw::input::Button::Up)) {
-        if (s_grid_note == 0) s_screen = Screen::BPM;
-        else s_grid_note--;
-        redraw = true;
-    } else if (is_down(hw::input::Button::Down)) {
-        if (s_grid_note == 3) s_screen = Screen::BPM;
-        else s_grid_note++;
-        redraw = true;
+    if (is_held(hw::input::Button::Up)) {
+        if (is_down(hw::input::Button::Up) || s_scroll_y_ticker.tick(dt)) {
+            if (s_grid_note == 0) s_screen = Screen::BPM;
+            else s_grid_note--;
+            redraw = true;
+        }
+    } else if (is_held(hw::input::Button::Down)) {
+        if (is_down(hw::input::Button::Down) || s_scroll_y_ticker.tick(dt)) {
+            if (s_grid_note == 3) s_screen = Screen::BPM;
+            else s_grid_note++;
+            redraw = true;
+        }
+    } else {
+        s_scroll_y_ticker.reset();
     }
 
     // Toggle button.
@@ -245,6 +264,8 @@ void enter() {
 
     // Draw first frame.
     s_screen = Screen::Sequencer;
+    s_scroll_x_ticker.reset();
+    s_scroll_y_ticker.reset();
     s_scroll_x = 0;
     s_grid_qb = 0;
     s_grid_note = 0;

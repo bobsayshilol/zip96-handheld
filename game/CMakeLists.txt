@@ -5,6 +5,7 @@ add_executable(game
     main.cxx
     menu.cxx
     scenes.cxx
+    sequencer.cxx
     splash.cxx
     test_motor.cxx
     test_sensors.cxx

@@ -11,8 +11,14 @@ add_executable(game
     test_sensors.cxx
 )
 
+convert_audio(sound_kick "${CMAKE_CURRENT_SOURCE_DIR}/data/kick (sfx agh).wav")
+convert_audio(sound_snare "${CMAKE_CURRENT_SOURCE_DIR}/data/snare (sfx ha).wav")
+convert_audio(sound_hihat "${CMAKE_CURRENT_SOURCE_DIR}/data/hihat (sfx gotcha).wav")
+convert_audio(sound_mmmm "${CMAKE_CURRENT_SOURCE_DIR}/data/mmmm (sfx mmmm).wav")
+
 target_link_libraries(game
     hw
+    sound_kick sound_snare sound_hihat sound_mmmm
 )
 
 # enable usb output, disable uart output

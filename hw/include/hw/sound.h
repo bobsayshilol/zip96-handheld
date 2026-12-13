@@ -20,6 +20,7 @@ enum class Note : uint32_t {
     A5 = 880,
     As5 = 932,
     B5 = 988,
+    C6 = 1047,
 };
 
 void init();
@@ -50,8 +51,9 @@ enum class Voice : uint8_t {
 
 void hq_set_playing(Voice voice, bool playing);
 
-// Set the ADPCM data for a voice (must be paused).
-void hq_set(Voice voice, const uint8_t * data, uint32_t num_samples);
+// Set the data for a voice (must be paused).
+void hq_set_adpcm(Voice voice, const uint8_t * data, uint32_t num_samples);
+void hq_set_raw(Voice voice, const int16_t * data, uint32_t sample_count);
 
 // TODO: for debugging
 bool hq_debug_is_playing(Voice voice);

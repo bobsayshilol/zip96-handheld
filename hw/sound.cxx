@@ -76,23 +76,66 @@ namespace {
 constexpr uint8_t HQ_CLOCK_DIV = 2;
 constexpr uint16_t HQ_FIXED_WRAP = CLOCK_SPEED / (HQ_CLOCK_DIV * HQ_SAMPLING_RATE_HZ) - 1;
 
+class RawData {
+    const int16_t * m_data;
+    uint32_t m_size = 0;
+    uint32_t m_offset = 0;
+
+public:
+    void reset(const int16_t * data, uint32_t num_samples) {
+        m_data = data;
+        m_size = num_samples;
+        restart();
+    }
+
+    void restart() {
+        m_offset = 0;
+    }
+
+    int16_t next() {
+        const uint32_t idx = m_offset++;
+        return m_data[idx];
+    }
+
+    bool finished() const {
+        return m_size == m_offset;
+    }
+};
+
 struct Source {
     volatile bool playing;
 
     // Only mixer has access when playing, and vice-versa.
+    bool is_adpcm;
     utils::adpcm::Decoder decoder;
+    RawData raw;
 
     // Can only be called by mixer.
     int16_t next() {
         int16_t sample = 0;
         if (playing) {
-            if (decoder.finished()) {
-                playing = false;
+            if (is_adpcm) {
+                if (decoder.finished()) {
+                    playing = false;
+                } else {
+                    sample = decoder.next();
+                }
             } else {
-                sample = decoder.next();
+                if (raw.finished()) {
+                    playing = false;
+                } else {
+                    sample = raw.next();
+                }
             }
         }
         return sample;
+    }
+
+    void reset() {
+        playing = false;
+        is_adpcm = true;
+        decoder.reset(nullptr, 0);
+        raw.reset(nullptr, 0);
     }
 };
 
@@ -127,8 +170,7 @@ void on_pwm_wrap() {
 void hq_enter() {
     // Stop anything from playing.
     for (Source & source : s_sources) {
-        source.playing = false;
-        source.decoder.reset(nullptr, 0);
+        source.reset();
     }
 
     // Setup IRQ on the pin.
@@ -165,10 +207,18 @@ void hq_set_playing(Voice voice, bool playing) {
     source.playing = playing;
 }
 
-void hq_set(Voice voice, const uint8_t * data, uint32_t sample_count) {
+void hq_set_adpcm(Voice voice, const uint8_t * data, uint32_t sample_count) {
     Source & source = get_source(voice);
     hard_assert(!source.playing);
     source.decoder.reset(data, sample_count);
+    source.is_adpcm = true;
+}
+
+void hq_set_raw(Voice voice, const int16_t * data, uint32_t sample_count) {
+    Source & source = get_source(voice);
+    hard_assert(!source.playing);
+    source.raw.reset(data, sample_count);
+    source.is_adpcm = false;
 }
 
 bool hq_debug_is_playing(Voice voice) {

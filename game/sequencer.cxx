@@ -7,6 +7,12 @@
 
 #include "utils/ticker.h"
 
+#include "sound_kick.h"
+#include "sound_snare.h"
+#include "sound_hihat.h"
+
+#include <array>
+#include <cmath>
 #include <cstdio>
 #include <algorithm>
 #include <pico/assert.h>
@@ -26,7 +32,35 @@ constexpr uint32_t bpm_to_qb_us(uint32_t bpm) {
 }
 
 // Minimum size for tones to play for the entire duration of a quarter note.
-constexpr uint32_t MIN_TONE_SAMPLES = bpm_to_qb_us(BPM_MIN) * uint64_t{hw::sound::HQ_SAMPLING_RATE_HZ} / 1'000'000;
+constexpr uint32_t MIN_TONE_SAMPLES = bpm_to_qb_us(BPM_MIN) * uint64_t{hw::sound::HQ_SAMPLING_RATE_HZ} / 1'000'000 + 1;
+
+using ToneBuffer = std::array<int16_t, MIN_TONE_SAMPLES>;
+constexpr auto make_tone(hw::sound::Note note) {
+    const uint32_t hz = static_cast<uint32_t>(note);
+    ToneBuffer data{};
+    for (uint32_t s = 0; s < data.size(); s++) {
+        data[s] = 0x4000 * std::sin(2 * 3.14159f * hz * s / hw::sound::HQ_SAMPLING_RATE_HZ);
+    }
+    return data;
+}
+constexpr ToneBuffer tone_buffers[] = {
+    make_tone(hw::sound::Note::A4),
+    make_tone(hw::sound::Note::As4),
+    make_tone(hw::sound::Note::B4),
+    make_tone(hw::sound::Note::C5),
+    make_tone(hw::sound::Note::Cs5),
+    make_tone(hw::sound::Note::D5),
+    make_tone(hw::sound::Note::Ds5),
+    make_tone(hw::sound::Note::E5),
+    make_tone(hw::sound::Note::F5),
+    make_tone(hw::sound::Note::Fs5),
+    make_tone(hw::sound::Note::G5),
+    make_tone(hw::sound::Note::Gs5),
+    make_tone(hw::sound::Note::A5),
+    make_tone(hw::sound::Note::As5),
+    make_tone(hw::sound::Note::B5),
+    make_tone(hw::sound::Note::C6),
+};
 
 //
 
@@ -49,11 +83,11 @@ enum class Instrument : uint8_t { // 4 bits
     Mask = (1 << 4) - 1,
 };
 enum class Note : uint8_t { // 4 bits
-    Start = 1 << 4,
-    A4 = Start + 0,
-    B4 = Start + 1,
-    Mask = ((1 << 8) - 1) & ~(Start - 1),
+    Max = (1 << 4) - 1,
+    Count = Max + 1,
+    Mask = ((1 << 8) - 1) & ~Max,
 };
+static_assert(std::size(tone_buffers) == static_cast<uint8_t>(Note::Count));
 
 class GridState {
     uint16_t m_current_qb;
@@ -78,30 +112,29 @@ public:
         // Advance to next tick.
         if (++m_current_qb >= MAX_QBS) m_current_qb = 0;
 
-        // Disable all active sounds.
-        hq_set_playing(Voice::v0, false);
-        hq_set_playing(Voice::v1, false);
-        hq_set_playing(Voice::v2, false);
-        hq_set_playing(Voice::v3, false);
-
-        // Enable the sounds.
+        // Update the sounds.
         const uint8_t active = m_grid[m_current_qb];
         if (active & static_cast<uint8_t>(Instrument::Kick)) {
-            //hq_set(Voice::v0, ); // TODO
-            //hq_set_playing(Voice::v0, true);
+            hq_set_playing(Voice::v0, false);
+            hq_set_adpcm(Voice::v0, sound_kick::data, sound_kick::num_samples);
+            hq_set_playing(Voice::v0, true);
         }
         if (active & static_cast<uint8_t>(Instrument::Snare)) {
-            //hq_set(Voice::v1, ); // TODO
-            //hq_set_playing(Voice::v1, true);
+            hq_set_playing(Voice::v1, false);
+            hq_set_adpcm(Voice::v1, sound_snare::data, sound_snare::num_samples);
+            hq_set_playing(Voice::v1, true);
         }
         if (active & static_cast<uint8_t>(Instrument::HiHat)) {
-            //hq_set(Voice::v2, ); // TODO
-            //hq_set_playing(Voice::v2, true);
+            hq_set_playing(Voice::v2, false);
+            hq_set_adpcm(Voice::v2, sound_hihat::data, sound_hihat::num_samples);
+            hq_set_playing(Voice::v2, true);
         }
         if (active & static_cast<uint8_t>(Instrument::Note)) {
-            //const Note note = active & static_cast<uint8_t>(Note::Mask); // TODO
-            //hq_set(Voice::v3, ); // TODO
-            //hq_set_playing(Voice::v3, true);
+            hq_set_playing(Voice::v3, false);
+            const uint8_t idx = (active & static_cast<uint8_t>(Note::Mask)) >> 4;
+            const auto & buffer = tone_buffers[idx];
+            hq_set_raw(Voice::v3, buffer.data(), buffer.size());
+            hq_set_playing(Voice::v3, true);
         }
     }
 
@@ -112,7 +145,7 @@ public:
 
     void set_note(uint16_t qb, Note note) {
         hard_assert(qb < MAX_QBS);
-        m_grid[qb] = (m_grid[qb] & ~static_cast<uint8_t>(Note::Mask)) | static_cast<uint8_t>(note);
+        m_grid[qb] = (m_grid[qb] & ~static_cast<uint8_t>(Note::Mask)) | (static_cast<uint8_t>(note) << 4);
     }
 } s_grid_state;
 
@@ -121,10 +154,12 @@ public:
 enum class Screen {
     BPM,
     Sequencer,
+    Note,
 } s_screen;
 
 int16_t s_scroll_x;
 uint16_t s_grid_qb;
+uint8_t s_grid_ins;
 uint8_t s_grid_note;
 utils::Ticker<100'000> s_scroll_x_ticker, s_scroll_y_ticker;
 
@@ -165,8 +200,31 @@ void draw() {
             set_pixel({to_ui_x(current_qb), 0}, colours::Red);
 
             // Current location.
-            set_pixel({to_ui_x(s_grid_qb), to_ui_y(s_grid_note)}, colours::Blue);
+            set_pixel({to_ui_x(s_grid_qb), to_ui_y(s_grid_ins)}, colours::Blue);
+        } break;
 
+        case Screen::Note: {
+            // Print the current note.
+            const char * str = "?";
+            switch (s_grid_note) {
+                case  0: str = "A 4"; break;
+                case  1: str = "As4"; break;
+                case  2: str = "B 4"; break;
+                case  3: str = "C 5"; break;
+                case  4: str = "Cs5"; break;
+                case  5: str = "D 5"; break;
+                case  6: str = "Ds5"; break;
+                case  7: str = "E 5"; break;
+                case  8: str = "F 5"; break;
+                case  9: str = "Fs5"; break;
+                case 10: str = "G 5"; break;
+                case 11: str = "Gs5"; break;
+                case 12: str = "A 5"; break;
+                case 13: str = "As5"; break;
+                case 14: str = "B 5"; break;
+                case 15: str = "C 6"; break;
+            }
+            font::draw_small({0, 2}, colours::Blue, str);
         } break;
     }
 }
@@ -189,10 +247,13 @@ bool bpm_update(uint32_t dt) {
     }
 
     // Reset back to grid.
-    if (is_down(hw::input::Button::Up) || is_down(hw::input::Button::Down)) {
+    if (is_down(hw::input::Button::Up)) {
+        s_screen = Screen::Note;
+        redraw = true;
+    } else if (is_down(hw::input::Button::Down)) {
         s_screen = Screen::Sequencer;
         s_grid_qb = 0;
-        s_grid_note = 0;
+        s_grid_ins = 0;
         redraw = true;
     }
 
@@ -227,14 +288,14 @@ bool grid_update(uint32_t dt) {
     // Up and down change screen.
     if (is_held(hw::input::Button::Up)) {
         if (is_down(hw::input::Button::Up) || s_scroll_y_ticker.tick(dt)) {
-            if (s_grid_note == 0) s_screen = Screen::BPM;
-            else s_grid_note--;
+            if (s_grid_ins == 0) s_screen = Screen::BPM;
+            else s_grid_ins--;
             redraw = true;
         }
     } else if (is_held(hw::input::Button::Down)) {
         if (is_down(hw::input::Button::Down) || s_scroll_y_ticker.tick(dt)) {
-            if (s_grid_note == 3) s_screen = Screen::BPM;
-            else s_grid_note++;
+            if (s_grid_ins == 3) s_screen = Screen::Note;
+            else s_grid_ins++;
             redraw = true;
         }
     } else {
@@ -243,8 +304,37 @@ bool grid_update(uint32_t dt) {
 
     // Toggle button.
     if (is_down(hw::input::Button::A)) {
-        const Instrument ins = static_cast<Instrument>(1 << s_grid_note);
+        const Instrument ins = static_cast<Instrument>(1 << s_grid_ins);
         s_grid_state.toggle(s_grid_qb, ins);
+        const Note note = static_cast<Note>(s_grid_note);
+        s_grid_state.set_note(s_grid_qb, note);
+        redraw = true;
+    }
+
+    return redraw;
+}
+
+bool note_update(uint32_t dt) {
+    bool redraw = false;
+
+    if (is_down(hw::input::Button::Left)) {
+        if (s_grid_note == 0) s_grid_note = static_cast<uint8_t>(Note::Count);
+        s_grid_note--;
+        redraw = true;
+    } else if (is_down(hw::input::Button::Right)) {
+        s_grid_note++;
+        if (s_grid_note == static_cast<uint8_t>(Note::Count)) s_grid_note = 0;
+        redraw = true;
+    }
+
+    // Reset back to grid.
+    if (is_down(hw::input::Button::Up)) {
+        s_screen = Screen::Sequencer;
+        s_grid_qb = 0;
+        s_grid_ins = 3;
+        redraw = true;
+    } else if (is_down(hw::input::Button::Down)) {
+        s_screen = Screen::BPM;
         redraw = true;
     }
 
@@ -268,7 +358,8 @@ void enter() {
     s_scroll_y_ticker.reset();
     s_scroll_x = 0;
     s_grid_qb = 0;
-    s_grid_note = 0;
+    s_grid_ins = 0;
+    s_grid_note = static_cast<uint8_t>(Note::Count) / 2;
     draw();
 }
 
@@ -290,6 +381,9 @@ Scene update(uint32_t dt) {
             break;
         case Screen::Sequencer:
             redraw = grid_update(dt);
+            break;
+        case Screen::Note:
+            redraw = note_update(dt);
             break;
     }
 

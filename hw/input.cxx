@@ -20,7 +20,7 @@ constexpr uint RIGHT_PIN = 15;
 
 #define MASK(x) (uint32_t(1) << (x))
 
-constexpr uint32_t DEBOUNCE_US = 1'000;
+constexpr uint32_t DEBOUNCE_US = 2'000;
 uint32_t s_debouncers[6];
 
 uint8_t read_all(uint32_t dt) {

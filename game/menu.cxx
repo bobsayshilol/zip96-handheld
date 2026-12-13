@@ -6,6 +6,8 @@
 #include "hw/input.h"
 #include "hw/display.h"
 
+#include "utils/ticker.h"
+
 #include <array>
 #include <string_view>
 
@@ -106,12 +108,14 @@ Scene update(uint32_t dt) {
     if (is_down(hw::input::Left)) {
         if (s_next == 0) s_next = next_scenes.size();
         s_next = s_next - 1;
-        s_ticker = {};
+        s_ticker.reset();
+        s_scroll = 0;
         redraw();
     } else if (is_down(hw::input::Right)) {
         s_next = s_next + 1;
         if (s_next == next_scenes.size()) s_next = 0;
-        s_ticker = {};
+        s_ticker.reset();
+        s_scroll = 0;
         redraw();
     }
 

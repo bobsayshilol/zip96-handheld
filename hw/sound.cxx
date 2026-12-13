@@ -5,6 +5,8 @@
 #include <hardware/irq.h>
 #include <hardware/pwm.h>
 
+#include <limits>
+
 // Note: quiet without batteries
 
 namespace hw::sound {
@@ -155,10 +157,15 @@ Source & get_source(Voice voice) {
 
 void on_pwm_wrap() {
     // Mix active sources.
-    int16_t sample = 0;
+    int32_t sample = 0;
     for (Source & source : s_sources) {
         sample += source.next();
     }
+    sample = std::clamp<int32_t>(
+        sample,
+        std::numeric_limits<int16_t>::min(),
+        std::numeric_limits<int16_t>::max()
+    );
 
     // Scale to wrap.
     uint32_t voltage = static_cast<int32_t>(sample) + 0x8000; // DC offset

@@ -188,7 +188,7 @@ uint8_t s_grid_ins;
 uint8_t s_grid_note;
 utils::Ticker<100'000> s_scroll_x_ticker, s_scroll_y_ticker;
 
-int16_t to_ui_x(uint16_t qb) { return 2 * qb - s_scroll_x; }
+int16_t to_ui_x(uint16_t qb) { return 1 * qb - s_scroll_x; }
 int16_t to_ui_y(uint16_t note) { return 1 + 2 * note; }
 
 void draw() {

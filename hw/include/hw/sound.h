@@ -49,7 +49,8 @@ enum class Voice : uint8_t {
     v3 = 3,
 };
 
-void hq_set_playing(Voice voice, bool playing);
+enum class VoiceState : uint8_t { Paused, Playing, Repeat, };
+void hq_set_playing(Voice voice, VoiceState play);
 
 // Set the data for a voice (must be paused).
 void hq_set_adpcm(Voice voice, const uint8_t * data, uint32_t num_samples);

@@ -10,12 +10,15 @@
 #include "sound_kick.h"
 #include "sound_snare.h"
 #include "sound_hihat.h"
+#include "sound_mmmm.h"
 
 #include <array>
 #include <cmath>
 #include <cstdio>
 #include <algorithm>
 #include <pico/assert.h>
+
+#define USE_TONES 0
 
 namespace game::sequencer {
 
@@ -31,16 +34,25 @@ constexpr uint32_t bpm_to_qb_us(uint32_t bpm) {
     return us_per_qb;
 }
 
-// Minimum size for tones to play for the entire duration of a quarter note.
-constexpr uint32_t MIN_TONE_SAMPLES = bpm_to_qb_us(BPM_MIN) * uint64_t{hw::sound::HQ_SAMPLING_RATE_HZ} / 1'000'000 + 1;
+#if USE_TONES
 
-using ToneBuffer = std::array<int16_t, MIN_TONE_SAMPLES>;
+// Minimum size for tones to play for the entire duration of a quarter note.
+//constexpr uint32_t MIN_TONE_SAMPLES = bpm_to_qb_us(BPM_MIN) * uint64_t{hw::sound::HQ_SAMPLING_RATE_HZ} / 1'000'000 + 1;
+// We only need 1 cycle.
+constexpr uint32_t MIN_TONE_SAMPLES = uint64_t{hw::sound::HQ_SAMPLING_RATE_HZ} / static_cast<uint32_t>(hw::sound::Note::A4) + 1;
+
+struct ToneBuffer {
+    std::array<int16_t, MIN_TONE_SAMPLES> data;
+    uint32_t count;
+};
 constexpr auto make_tone(hw::sound::Note note) {
     const uint32_t hz = static_cast<uint32_t>(note);
+    const uint32_t count = hw::sound::HQ_SAMPLING_RATE_HZ / hz + 1;
     ToneBuffer data{};
-    for (uint32_t s = 0; s < data.size(); s++) {
-        data[s] = 0x4000 * std::sin(2 * 3.14159f * hz * s / hw::sound::HQ_SAMPLING_RATE_HZ);
+    for (uint32_t s = 0; s < count; s++) {
+        data.data[s] = 0x4000 * std::sin(2 * 3.14159f * hz * s / hw::sound::HQ_SAMPLING_RATE_HZ);
     }
+    data.count = count;
     return data;
 }
 constexpr ToneBuffer tone_buffers[] = {
@@ -61,6 +73,8 @@ constexpr ToneBuffer tone_buffers[] = {
     make_tone(hw::sound::Note::B5),
     make_tone(hw::sound::Note::C6),
 };
+
+#endif
 
 //
 
@@ -87,7 +101,6 @@ enum class Note : uint8_t { // 4 bits
     Count = Max + 1,
     Mask = ((1 << 8) - 1) & ~Max,
 };
-static_assert(std::size(tone_buffers) == static_cast<uint8_t>(Note::Count));
 
 class GridState {
     uint16_t m_current_qb;
@@ -108,6 +121,7 @@ public:
 
     void tick() {
         using hw::sound::Voice;
+        using hw::sound::VoiceState;
 
         // Advance to next tick.
         if (++m_current_qb >= MAX_QBS) m_current_qb = 0;
@@ -115,27 +129,38 @@ public:
         // Update the sounds.
         const uint8_t active = m_grid[m_current_qb];
         if (active & static_cast<uint8_t>(Instrument::Kick)) {
-            hq_set_playing(Voice::v0, false);
+            hq_set_playing(Voice::v0, VoiceState::Paused);
             hq_set_adpcm(Voice::v0, sound_kick::data, sound_kick::num_samples);
-            hq_set_playing(Voice::v0, true);
+            hq_set_playing(Voice::v0, VoiceState::Playing);
         }
         if (active & static_cast<uint8_t>(Instrument::Snare)) {
-            hq_set_playing(Voice::v1, false);
+            hq_set_playing(Voice::v1, VoiceState::Paused);
             hq_set_adpcm(Voice::v1, sound_snare::data, sound_snare::num_samples);
-            hq_set_playing(Voice::v1, true);
+            hq_set_playing(Voice::v1, VoiceState::Playing);
         }
         if (active & static_cast<uint8_t>(Instrument::HiHat)) {
-            hq_set_playing(Voice::v2, false);
+            hq_set_playing(Voice::v2, VoiceState::Paused);
             hq_set_adpcm(Voice::v2, sound_hihat::data, sound_hihat::num_samples);
-            hq_set_playing(Voice::v2, true);
+            hq_set_playing(Voice::v2, VoiceState::Playing);
         }
+#if USE_TONES
         if (active & static_cast<uint8_t>(Instrument::Note)) {
-            hq_set_playing(Voice::v3, false);
+            hq_set_playing(Voice::v3, VoiceState::Paused);
             const uint8_t idx = (active & static_cast<uint8_t>(Note::Mask)) >> 4;
+            static_assert(std::size(tone_buffers) == static_cast<uint8_t>(Note::Count));
             const auto & buffer = tone_buffers[idx];
-            hq_set_raw(Voice::v3, buffer.data(), buffer.size());
-            hq_set_playing(Voice::v3, true);
+            hq_set_raw(Voice::v3, buffer.data.data(), buffer.count);
+            hq_set_playing(Voice::v3, VoiceState::Repeat);
+        } else {
+            hq_set_playing(Voice::v3, VoiceState::Paused);
         }
+#else
+        if (active & static_cast<uint8_t>(Instrument::Note)) {
+            hq_set_playing(Voice::v3, VoiceState::Paused);
+            hq_set_adpcm(Voice::v3, sound_mmmm::data, sound_mmmm::num_samples);
+            hq_set_playing(Voice::v3, VoiceState::Playing);
+        }
+#endif
     }
 
     void toggle(uint16_t qb, Instrument ins) {

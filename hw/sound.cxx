@@ -103,7 +103,7 @@ public:
 };
 
 struct Source {
-    volatile bool playing;
+    volatile VoiceState playing;
 
     // Only mixer has access when playing, and vice-versa.
     bool is_adpcm;
@@ -113,26 +113,32 @@ struct Source {
     // Can only be called by mixer.
     int16_t next() {
         int16_t sample = 0;
-        if (playing) {
+        const VoiceState state = playing;
+        if (state != VoiceState::Paused) {
             if (is_adpcm) {
-                if (decoder.finished()) {
-                    playing = false;
-                } else {
-                    sample = decoder.next();
-                }
+                sample = next_impl(state, decoder);
             } else {
-                if (raw.finished()) {
-                    playing = false;
-                } else {
-                    sample = raw.next();
-                }
+                sample = next_impl(state, raw);
             }
         }
         return sample;
     }
 
+    template <typename T>
+    int16_t next_impl(VoiceState state, T & impl) {
+        if (impl.finished()) [[unlikely]] {
+            if (state == VoiceState::Repeat) {
+                impl.restart();
+            } else {
+                playing = VoiceState::Paused;
+                return 0;
+            }
+        }
+        return impl.next();
+    }
+
     void reset() {
-        playing = false;
+        playing = VoiceState::Paused;
         is_adpcm = true;
         decoder.reset(nullptr, 0);
         raw.reset(nullptr, 0);
@@ -202,28 +208,28 @@ void hq_leave() {
     vibrate::detail::wrap_changed();
 }
 
-void hq_set_playing(Voice voice, bool playing) {
+void hq_set_playing(Voice voice, VoiceState play) {
     Source & source = get_source(voice);
-    source.playing = playing;
+    source.playing = play;
 }
 
 void hq_set_adpcm(Voice voice, const uint8_t * data, uint32_t sample_count) {
     Source & source = get_source(voice);
-    hard_assert(!source.playing);
+    hard_assert(source.playing == VoiceState::Paused);
     source.decoder.reset(data, sample_count);
     source.is_adpcm = true;
 }
 
 void hq_set_raw(Voice voice, const int16_t * data, uint32_t sample_count) {
     Source & source = get_source(voice);
-    hard_assert(!source.playing);
+    hard_assert(source.playing == VoiceState::Paused);
     source.raw.reset(data, sample_count);
     source.is_adpcm = false;
 }
 
 bool hq_debug_is_playing(Voice voice) {
     Source & source = get_source(voice);
-    return source.playing;
+    return source.playing != VoiceState::Paused;
 }
 
 } // namespace hw::sound

@@ -6,10 +6,22 @@
 
 namespace utils::adpcm {
 
+//
+// ADPCM-like encoding scheme.
+//
 // Based off of https://wiki.multimedia.cx/index.php/IMA_ADPCM
+//
+// Unlike ^ this is 2 bits per sample instead of 4, but still sounds OK given the hardware.
+//
+#define USE_2_BIT_ADPCM 1
+
 inline constexpr int8_t ima_index_table[] = {
+#if USE_2_BIT_ADPCM
+    -1, 2, -3, 4,
+#else
     -1, -1, -1, -1, 2, 4, 6, 8,
     -1, -1, -1, -1, 2, 4, 6, 8,
+#endif
 };
 inline constexpr uint16_t ima_step_table[] = {
     7, 8, 9, 10, 11, 12, 13, 14, 16, 17,
@@ -31,12 +43,18 @@ class Decoder {
     int16_t m_step_index;
     int16_t m_predictor;
 
-    uint8_t next_nibble() {
-        const uint8_t shift = (m_pos & 1) ? 4 : 0;
-        uint8_t nibble = m_data[m_pos / 2] >> shift;
-        nibble &= 0xF;
+    uint8_t next_encoded() {
+#if USE_2_BIT_ADPCM
+        const uint8_t shift = (m_pos & 3) * 2;
+        uint8_t encoded = m_data[m_pos / 4] >> shift;
+        encoded &= 3;
+#else
+        const uint8_t shift = (m_pos & 1) * 4;
+        uint8_t encoded = m_data[m_pos / 2] >> shift;
+        encoded &= 15;
+#endif
         m_pos++;
-        return nibble;
+        return encoded;
     }
 
 public:
@@ -53,8 +71,8 @@ public:
     }
 
     int16_t next() {
-        const uint8_t nibble = next_nibble();
-        const int16_t diff = calc_diff(nibble, m_step_index);
+        const uint8_t encoded = next_encoded();
+        const int16_t diff = calc_diff(encoded, m_step_index);
         return m_predictor += diff;
     }
 
@@ -63,18 +81,22 @@ public:
     }
 
     // For encoder.
-    static int16_t calc_diff(uint8_t nibble, int16_t & step_index) {
+    static int16_t calc_diff(uint8_t encoded, int16_t & step_index) {
         const uint16_t step = ima_step_table[step_index];
 
-        const bool sign = nibble & 8;
-        const uint8_t value = nibble & 7;
+#if USE_2_BIT_ADPCM
+        int16_t diff = step >> 1;
+        if (encoded & 1) diff += step >> 0;
+        if (encoded & 2) diff = -diff;
+#else
         int16_t diff = step >> 3;
-        if (value & 4) diff += step >> 0;
-        if (value & 2) diff += step >> 1;
-        if (value & 1) diff += step >> 2;
-        if (sign) diff = -diff;
+        if (encoded & 1) diff += step >> 2;
+        if (encoded & 2) diff += step >> 1;
+        if (encoded & 4) diff += step >> 0;
+        if (encoded & 8) diff = -diff;
+#endif
 
-        step_index += ima_index_table[nibble];
+        step_index += ima_index_table[encoded];
         step_index = std::clamp<int16_t>(step_index, 0, std::size(ima_step_table) - 1);
 
         return diff;

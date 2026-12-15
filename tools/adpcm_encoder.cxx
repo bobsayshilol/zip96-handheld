@@ -15,7 +15,7 @@
 namespace {
 
 constexpr bool ENABLE_LOGGING = false;
-constexpr bool ENABLE_DUMP = false;
+constexpr bool ENABLE_DUMP = true;
 
 constexpr uint32_t FOURCC(uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
     return (d << 24) | (c << 16) | (b << 8) | a;
@@ -114,32 +114,41 @@ Encoded encode(std::vector<int16_t> const & data) {
     uint32_t worst_error = 0;
     int16_t step_index = 0;
     int32_t predictor = 0;
-    bool lo_nib = true; // lo comes first
+    int byte_part = 0; // lo comes first
     for (int16_t input : data) {
         // Calculate actual diff.
         const int32_t required_diff = input - predictor;
 
-        // Find best nibble
-        uint8_t best_nibble = 0;
+#if USE_2_BIT_ADPCM
+        constexpr uint8_t bits_per_encoding = 2;
+#else
+        constexpr uint8_t bits_per_encoding = 4;
+#endif
+        constexpr uint8_t encoded_limit = 1 << bits_per_encoding;
+
+        // Find best encoding.
+        uint8_t best_encoded = 0;
         uint32_t best_error = std::numeric_limits<uint32_t>::max();
-        for (uint8_t nibble = 0; nibble <= 0xF; nibble++) {
+        for (uint8_t encoded = 0; encoded < encoded_limit; encoded++) {
             int16_t tmp_idx = step_index;
-            const int32_t diff = calc_diff(nibble, tmp_idx);
+            const int32_t diff = calc_diff(encoded, tmp_idx);
             const uint32_t error = std::abs(diff - required_diff);
             if (error < best_error) {
                 best_error = error;
-                best_nibble = nibble;
+                best_encoded = encoded;
             }
         }
 
         // Save and apply it.
-        predictor += calc_diff(best_nibble, step_index);
-        if (lo_nib) {
-            encoded.data.push_back(best_nibble);
-        } else {
-            encoded.data.back() |= (best_nibble << 4);
+        predictor += calc_diff(best_encoded, step_index);
+        switch (byte_part) {
+            case 0: encoded.data.push_back(best_encoded); break;
+            default: encoded.data.back() |= (best_encoded << (bits_per_encoding * byte_part)); break;
         }
-        lo_nib = !lo_nib;
+
+        // Move to next part.
+        byte_part++;
+        if (byte_part * bits_per_encoding == 8) byte_part = 0;
 
         worst_error = std::max<uint32_t>(worst_error, std::abs(input - predictor));
         if (ENABLE_LOGGING) printf("% 6i vs % 6i - w% 6i\n", input, predictor, input - predictor);

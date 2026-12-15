@@ -11,6 +11,7 @@ add_custom_command(
         "Building ADPCM encoder"
     DEPENDS
         adpcm_encoder.cxx
+        ../utils/include/utils/adpcm.h
     COMMAND
         g++
         -Wall -Wextra
@@ -47,6 +48,7 @@ function(convert_audio TARGET INPUT)
             -hide_banner -nostats -loglevel error # quieter
             -i ${INPUT}
             -ar 32000 -ac 1 # expected format
+            -filter:a "volume=-2dB" # quiet a bit to avoid clipping. TODO: why is the encoder overflowing?
             ${TARGET_DATA}/${TARGET}.wav
         OUTPUT
             ${TARGET_DATA}/${TARGET}.wav

@@ -65,17 +65,20 @@ def emit_frames(encoded :list[list[float]]):
     with open("apple_data.h", "w") as f:
         f.write("#include <cstdint>\n")
         f.write("namespace apple_data {\n")
-        f.write("struct EncodedFrame { uint32_t data[3]; };\n")
+        f.write("struct EncodedFrame { uint32_t data[6]; };\n")
         f.write("extern const EncodedFrame frame_data[];\n")
         f.write(f"constexpr uint32_t num_frames = {len(encoded)};\n")
         f.write("} // namespace apple_data\n")
 
     def encode(frame :list[float]):
-        assert len(frame) == 32
+        # Encode each LED as 2 bits in a uint32_t (32 bits) -> 16 LEDs per uint32_t.
+        assert len(frame) == 16
         val = 0
         for i in range(len(frame)):
-            if frame[i] > 127:
-                val += 2**i
+            if   frame[i] > 195: val += 3 * 4**i
+            elif frame[i] > 127: val += 2 * 4**i
+            elif frame[i] >  63: val += 1 * 4**i
+            #elif frame[i] >  0: val += 0 * 4**i
         return val
 
     # Write the data.
@@ -85,10 +88,11 @@ def emit_frames(encoded :list[list[float]]):
         f.write("const EncodedFrame frame_data[] = {\n")
         for frame in encoded:
             assert len(frame) == WIDTH * HEIGHT
-            a = encode(frame[0:32])
-            b = encode(frame[32:64])
-            c = encode(frame[64:96])
-            f.write(f"{{ {a}, {b}, {c} }},\n")
+            f.write("{")
+            for i in range(0, 96, 16):
+                e = encode(frame[i:i+16])
+                f.write(f"{e}, ")
+            f.write("},\n")
         f.write("};\n")
         f.write("} // namespace apple_data\n")
 

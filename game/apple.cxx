@@ -27,10 +27,17 @@ void draw() {
     const auto & data = apple_data::frame_data[s_frame];
     const auto raw = hw::display::raw_data();
     for (uint8_t idx = 0; idx < WIDTH * HEIGHT; idx++) {
-        const uint8_t bit = idx & 31;
-        const uint8_t chunk = idx / 32;
-        const bool enabled = data.data[chunk] & (uint32_t{1} << bit);
-        const Colour col = enabled ? colours::White : colours::Black;
+        // Each LED gets 2 bits.
+        const uint8_t bit_start = idx & 15;
+        const uint8_t chunk = idx / 16;
+        const uint8_t strength = (data.data[chunk] >> (2 * bit_start)) & 3;
+        Colour col = colours::Black;
+        switch (strength) {
+            case 0: col = {0, 0, 0}; break;
+            case 1: col = {90, 90, 90}; break;
+            case 2: col = {180, 180, 180}; break;
+            case 3: col = {255, 255, 255}; break;
+        }
         raw[idx] = col.encode();
     }
 }

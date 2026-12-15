@@ -13,6 +13,7 @@ namespace game {
     x(TestTemp, test_sensors) \
     x(Battery, battery) \
     x(Sequencer, sequencer) \
+    x(BadApple, apple) \
     // line intentionally blank
 
 // Enum for each scene.

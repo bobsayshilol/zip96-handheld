@@ -1,7 +1,8 @@
+option(ENABLE_BAD_APPLE "Enable bad apple" OFF)
+
 # Make the game
 add_executable(game
     apple.cxx
-    data/apple/apple_data.cxx
     battery.cxx
     font.cxx
     main.cxx
@@ -17,17 +18,22 @@ convert_audio(sound_kick "${CMAKE_CURRENT_SOURCE_DIR}/data/kick (sfx agh).wav")
 convert_audio(sound_snare "${CMAKE_CURRENT_SOURCE_DIR}/data/snare (sfx ha).wav")
 convert_audio(sound_hihat "${CMAKE_CURRENT_SOURCE_DIR}/data/hihat (sfx gotcha).wav")
 convert_audio(sound_mmmm "${CMAKE_CURRENT_SOURCE_DIR}/data/mmmm (sfx mmmm).wav")
-convert_audio(sound_apple "${CMAKE_CURRENT_SOURCE_DIR}/data/apple/apple.opus")
 
 target_link_libraries(game
     hw
     sound_kick sound_snare sound_hihat sound_mmmm
-    sound_apple
 )
-target_include_directories(game
-    PRIVATE
-        data/apple
-)
+
+if (ENABLE_BAD_APPLE)
+    if (NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/data/apple/apple_data.cxx")
+        message(FATAL_ERROR "Need to run data/apple.py to generate video and audio data")
+    endif()
+    convert_audio(sound_apple "${CMAKE_CURRENT_SOURCE_DIR}/data/apple/apple.opus")
+    target_sources(game PRIVATE data/apple/apple_data.cxx)
+    target_link_libraries(game sound_apple)
+    target_include_directories(game PRIVATE data/apple)
+endif()
+target_compile_definitions(game PRIVATE ENABLE_BAD_APPLE=$<BOOL:${ENABLE_BAD_APPLE}>)
 
 # enable usb output, disable uart output
 pico_enable_stdio_usb(game 1)

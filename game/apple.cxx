@@ -7,10 +7,14 @@
 
 #include "utils/ticker.h"
 
+#if ENABLE_BAD_APPLE
 #include "apple_data.h"
 #include "sound_apple.h"
+#endif
 
 namespace game::apple {
+
+#if ENABLE_BAD_APPLE
 
 namespace {
 
@@ -47,7 +51,10 @@ utils::Ticker<1'000'000 / 30> s_new_frame;
 
 } // namespace
 
+#endif
+
 void enter() {
+#if ENABLE_BAD_APPLE
     hw::sound::hq_enter();
     s_new_frame.reset();
     s_frame = 0;
@@ -56,13 +63,17 @@ void enter() {
     draw();
     hw::sound::hq_set_adpcm(hw::sound::Voice::v0, sound_apple::data, sound_apple::num_samples);
     hw::sound::hq_set_playing(hw::sound::Voice::v0, hw::sound::VoiceState::Playing);
+#endif
 }
 
 void leave() {
+#if ENABLE_BAD_APPLE
     hw::sound::hq_leave();
+#endif
 }
 
 Scene update(uint32_t dt) {
+#if ENABLE_BAD_APPLE
     // Handle input.
     if (is_down(hw::input::B)) {
         return Scene::Menu;
@@ -79,6 +90,9 @@ Scene update(uint32_t dt) {
     }
 
     return Scene::BadApple;
+#else
+    return Scene::Menu;
+#endif
 }
 
 } // namespace game::apple

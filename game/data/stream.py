@@ -33,14 +33,14 @@ def squash_frame(path :Image):
             chunks.append(avg)
 
     # Bitpack them.
-    # RRGGBBXX
+    # BBGGGRRR
     packed = bytearray()
     s = (256 * w * h)
     for chunk in chunks:
         val = 0
-        val += 0 * (4 * chunk[0] // s)
-        val += 4 * (4 * chunk[1] // s)
-        val += 8 * (4 * chunk[2] // s)
+        val +=  1 * (8 * chunk[0] // s)
+        val +=  8 * (8 * chunk[1] // s)
+        val += 64 * (4 * chunk[2] // s)
         packed.append(val)
 
     return packed
@@ -55,11 +55,11 @@ class Streamer:
         os.chdir(self._root)
 
         # Stream the video.
-        if False:
+        if True:
             self._proc_video = subprocess.Popen([
                 "yt-dlp", url,
                 "-o", "-",
-            ], stdout=subprocess.PIPE)
+            ], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         else:
             # Playback a test file for now.
             self._proc_video = subprocess.Popen([
@@ -170,7 +170,9 @@ class Streamer:
         encoded_frames = []
         with multiprocessing.Pool() as pool:
             frames = sorted(self._root.glob("frame_*.png"))
-            assert len(frames) == FPS * TIME_PER_REQUEST
+            if len(frames) != FPS * TIME_PER_REQUEST:
+                print(f"Unexpected: {len(frames)} vs {FPS * TIME_PER_REQUEST}")
+                assert False
             encoded_frames = pool.map(squash_frame, frames)
         frame_data = bytearray()
         for frame in encoded_frames:
@@ -188,6 +190,7 @@ class Streamer:
         audio = bytes()
         # TODO: send sizes
         message = bytearray(f"ok:", "ascii") + audio + bytes(":", "ascii") + frame_data
+        message = frame_data
         self._data_queue.put(message)
 
     def take_latest(self):
@@ -198,11 +201,13 @@ class Streamer:
 class ServerHandler(http.server.BaseHTTPRequestHandler):
     _streamer :Streamer
     def do_GET(self):
-        if self.path == '/':
+        if self.path == '/next':
             data = self._streamer.take_latest()
             if data is None:
                 self.send_error(http.HTTPStatus.SERVICE_UNAVAILABLE)
             else:
+                self.send_response(http.HTTPStatus.OK)
+                self.end_headers()
                 self.wfile.write(data)
         else:
             self.send_error(http.HTTPStatus.NOT_FOUND)

@@ -80,6 +80,10 @@ void update() {
 #if ENABLE_WATCHDOG
     watchdog_reboot(0, 0, 1000);
 #endif
+
+#if PICO_CYW43_ARCH_POLL
+    cyw43_arch_poll();
+#endif
 }
 
 void set_led(bool on) {

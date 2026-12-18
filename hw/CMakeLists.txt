@@ -8,7 +8,10 @@ add_library(hw
 )
 
 # Give access to our public includes.
-target_include_directories(hw PUBLIC include)
+target_include_directories(hw
+    PUBLIC include
+    PUBLIC ${CMAKE_CURRENT_LIST_DIR}/lwipopts # for lwipopts.h
+)
 
 # Generate the PIO program
 pico_generate_pio_header(
@@ -28,7 +31,8 @@ target_link_libraries(hw
         pico_stdlib
 )
 if (PICO_CYW43_SUPPORTED)
-    target_link_libraries(hw PUBLIC pico_cyw43_arch_none)
+    target_sources(hw PRIVATE wifi.cxx)
+    target_link_libraries(hw PUBLIC pico_cyw43_arch_lwip_poll pico_lwip_http)
 endif()
 
 # enable usb output, disable uart output

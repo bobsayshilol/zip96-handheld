@@ -19,7 +19,19 @@ namespace game::menu {
 
 namespace {
 
-constexpr bool can_visit(Scene s) { return s != Scene::Menu; }
+constexpr bool can_visit(Scene s) {
+    bool can = false;
+    switch (s) {
+        case Scene::Menu:           can = false;                break;
+        case Scene::Splash:         can = false;                break;
+        case Scene::TestMotor:      can = true;                 break;
+        case Scene::TestTemp:       can = true;                 break;
+        case Scene::Battery:        can = true;                 break;
+        case Scene::Sequencer:      can = ENABLE_SEQUENCER;     break;
+        case Scene::BadApple:       can = ENABLE_BAD_APPLE;     break;
+    }
+    return can;
+}
 
 constexpr uint8_t num_available_scenes = []{
     uint8_t i = 0;

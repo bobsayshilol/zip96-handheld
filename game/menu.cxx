@@ -29,6 +29,7 @@ constexpr bool can_visit(Scene s) {
         case Scene::Battery:        can = true;                 break;
         case Scene::Sequencer:      can = ENABLE_SEQUENCER;     break;
         case Scene::BadApple:       can = ENABLE_BAD_APPLE;     break;
+        case Scene::StreamViewer:   can = ENABLE_STREAM_VIEWER; break;
     }
     return can;
 }

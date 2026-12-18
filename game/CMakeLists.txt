@@ -1,6 +1,7 @@
 option(ENABLE_SEQUENCER "Enable sequencer" OFF)
 option(ENABLE_BAD_APPLE "Enable bad apple" OFF)
 option(ENABLE_MUSIC_DEMO "Enable music demo" OFF)
+option(ENABLE_STREAM_VIEWER "Enable stream viewer" OFF)
 
 # Make the game
 add_executable(game
@@ -12,6 +13,7 @@ add_executable(game
     scenes.cxx
     sequencer.cxx
     splash.cxx
+    stream_viewer.cxx
     test_motor.cxx
     test_sensors.cxx
 )
@@ -49,6 +51,9 @@ if (ENABLE_MUSIC_DEMO)
     target_link_libraries(game adpcm0 adpcm1)
 endif()
 target_compile_definitions(game PRIVATE ENABLE_MUSIC_DEMO=$<BOOL:${ENABLE_MUSIC_DEMO}>)
+
+# Stream viewer.
+target_compile_definitions(game PRIVATE ENABLE_STREAM_VIEWER=$<BOOL:${ENABLE_STREAM_VIEWER}>)
 
 # enable usb output, disable uart output
 pico_enable_stdio_usb(game 1)

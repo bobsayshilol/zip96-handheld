@@ -14,6 +14,7 @@ namespace game {
     x(Battery, battery) \
     x(Sequencer, sequencer) \
     x(BadApple, apple) \
+    x(StreamViewer, stream_viewer) \
     // line intentionally blank
 
 // Enum for each scene.

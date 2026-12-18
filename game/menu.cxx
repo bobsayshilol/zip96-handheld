@@ -2,7 +2,6 @@
 #include "font.h"
 
 #include "hw/sound.h"
-#include "hw/vibrate.h"
 #include "hw/input.h"
 #include "hw/display.h"
 
@@ -10,6 +9,11 @@
 
 #include <array>
 #include <string_view>
+
+#if ENABLE_MUSIC_DEMO
+#include "adpcm0.h"
+#include "adpcm1.h"
+#endif
 
 namespace game::menu {
 
@@ -60,6 +64,9 @@ DEFINE_IMAGE(right_arrow, 2, 3,
 
 //
 
+bool s_active0 = false;
+bool s_active1 = false;
+
 utils::Ticker<150'000> s_ticker;
 uint16_t s_scroll;
 
@@ -83,6 +90,9 @@ void redraw() {
         const int16_t x = static_cast<int16_t>(hw::display::WIDTH) - s_scroll;
         font::draw_small({x, 4}, hw::display::colours::Red, name);
     }
+
+    if (s_active0) hw::display::set_pixel({3, 0}, hw::display::colours::Red);
+    if (s_active1) hw::display::set_pixel({8, 0}, hw::display::colours::Red);
 }
 
 } // namespace
@@ -94,9 +104,16 @@ void enter() {
     s_ticker.reset();
     s_scroll = 0;
     redraw();
+
+#if ENABLE_MUSIC_DEMO
+    hw::sound::hq_enter();
+#endif
 }
 
 void leave() {
+#if ENABLE_MUSIC_DEMO
+    hw::sound::hq_leave();
+#endif
 }
 
 Scene update(uint32_t dt) {
@@ -118,6 +135,31 @@ Scene update(uint32_t dt) {
         s_scroll = 0;
         redraw();
     }
+
+#if ENABLE_MUSIC_DEMO
+    if (is_down(hw::input::Down)) {
+        hq_set_playing(hw::sound::Voice::v0, hw::sound::VoiceState::Paused);
+        hq_set_adpcm(hw::sound::Voice::v0, adpcm0::data, adpcm0::num_samples);
+        hq_set_playing(hw::sound::Voice::v0, hw::sound::VoiceState::Playing);
+    }
+    if (is_down(hw::input::Up)) {
+        hq_set_playing(hw::sound::Voice::v1, hw::sound::VoiceState::Paused);
+        hq_set_adpcm(hw::sound::Voice::v1, adpcm1::data, adpcm1::num_samples);
+        hq_set_playing(hw::sound::Voice::v1, hw::sound::VoiceState::Playing);
+    }
+    if (is_down(hw::input::B)) {
+        hq_set_playing(hw::sound::Voice::v0, hw::sound::VoiceState::Paused);
+        hq_set_playing(hw::sound::Voice::v1, hw::sound::VoiceState::Paused);
+    }
+
+    const bool playing0 = hq_debug_is_playing(hw::sound::Voice::v0);
+    const bool playing1 = hq_debug_is_playing(hw::sound::Voice::v1);
+    if (s_active0 != playing0 || s_active1 != playing1) {
+        s_active0 = playing0;
+        s_active1 = playing1;
+        redraw();
+    }
+#endif
 
     // Scroll the ticker.
     if (s_ticker.tick(dt)) {

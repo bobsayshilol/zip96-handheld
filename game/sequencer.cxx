@@ -7,10 +7,12 @@
 
 #include "utils/ticker.h"
 
+#if ENABLE_SEQUENCER
 #include "sound_kick.h"
 #include "sound_snare.h"
 #include "sound_hihat.h"
 #include "sound_mmmm.h"
+#endif
 
 #include <array>
 #include <cmath>
@@ -21,6 +23,8 @@
 #define USE_TONES 0
 
 namespace game::sequencer {
+
+#if ENABLE_SEQUENCER
 
 namespace {
 
@@ -368,7 +372,10 @@ bool note_update(uint32_t dt) {
 
 } // namespace
 
+#endif
+
 void enter() {
+#if ENABLE_SEQUENCER
     hw::sound::hq_enter();
 
     // Setup.
@@ -386,13 +393,17 @@ void enter() {
     s_grid_ins = 0;
     s_grid_note = static_cast<uint8_t>(Note::Count) / 2;
     draw();
+#endif
 }
 
 void leave() {
+#if ENABLE_SEQUENCER
     hw::sound::hq_leave();
+#endif
 }
 
 Scene update(uint32_t dt) {
+#if ENABLE_SEQUENCER
     // Handle input.
     if (is_down(hw::input::B)) {
         return Scene::Menu;
@@ -421,6 +432,9 @@ Scene update(uint32_t dt) {
     if (redraw) draw();
 
     return Scene::Sequencer;
+#else
+    return Scene::Menu;
+#endif
 }
 
 } // namespace game::sequencer
